@@ -1,0 +1,23 @@
+name: SelfTube Automod
+
+on:
+  issue_comment:
+    types: [created, edited]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  moderate-comment:
+    if: ${{ github.event.issue.pull_request == null && startsWith(github.event.issue.title, 'video:') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out automod config
+        uses: actions/checkout@v4
+
+      - name: Moderate comment
+        run: python3 .github/scripts/selftube_automod.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SELFTUBE_AUTOMOD_CONFIG: .github/selftube-automod.json

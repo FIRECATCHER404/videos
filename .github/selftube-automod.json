@@ -1,0 +1,32 @@
+{
+  "enabled": true,
+  "mode": "delete",
+  "notice_comment": true,
+  "moderate_issue_title_prefix": "video:",
+  "exempt_author_associations": [
+    "OWNER",
+    "MEMBER",
+    "COLLABORATOR"
+  ],
+  "blocked_terms": [
+    "fuck",
+    "fucking",
+    "motherfucker",
+    "shit",
+    "bullshit",
+    "bitch",
+    "asshole",
+    "bastard",
+    "damn",
+    "crap",
+    "dick",
+    "cock",
+    "pussy",
+    "cunt",
+    "slut",
+    "whore",
+    "wtf",
+    "stfu"
+  ],
+  "blocked_patterns": []
+}
