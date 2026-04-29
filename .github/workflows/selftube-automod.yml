@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   moderate-comment:
-    if: ${{ github.event.issue.pull_request == null && startsWith(github.event.issue.title, 'video:') }}
+    if: ${{ github.event.issue.pull_request == null && (startsWith(github.event.issue.title, 'video:') || startsWith(github.event.issue.title, 'post:') || startsWith(github.event.issue.title, 'playlist:')) }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out automod config

@@ -12,7 +12,7 @@ DEFAULT_CONFIG = {
     "enabled": True,
     "mode": "delete",
     "notice_comment": True,
-    "moderate_issue_title_prefix": "video:",
+    "moderate_issue_title_prefixes": ["video:", "post:", "playlist:"],
     "exempt_author_associations": ["OWNER", "MEMBER", "COLLABORATOR"],
     "blocked_terms": [],
     "blocked_patterns": [],
@@ -161,9 +161,12 @@ def main() -> int:
     user_type = str(user.get("type") or "")
     association = str(comment.get("author_association") or "").upper()
 
-    prefix = str(config.get("moderate_issue_title_prefix") or "")
-    if prefix and not issue_title.startswith(prefix):
-        print(f"Skipping issue without {prefix!r} title prefix.")
+    prefixes = config.get("moderate_issue_title_prefixes")
+    if prefixes is None:
+        prefixes = [config.get("moderate_issue_title_prefix", "video:")]
+    prefixes = [str(prefix) for prefix in prefixes if str(prefix)]
+    if prefixes and not any(issue_title.startswith(prefix) for prefix in prefixes):
+        print(f"Skipping issue without an allowed title prefix.")
         return 0
     if user_type == "Bot" or username.endswith("[bot]") or NOTICE_MARKER in body:
         print("Skipping bot/automod notice comment.")

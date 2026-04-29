@@ -1,0 +1,21 @@
+name: SelfTube Scheduled Publish
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-due-releases:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out scheduler
+        uses: actions/checkout@v4
+
+      - name: Publish due SelfTube drafts
+        run: python3 .github/scripts/selftube_publish_scheduled.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

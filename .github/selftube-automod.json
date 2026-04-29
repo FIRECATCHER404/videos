@@ -2,7 +2,11 @@
   "enabled": true,
   "mode": "delete",
   "notice_comment": true,
-  "moderate_issue_title_prefix": "video:",
+  "moderate_issue_title_prefixes": [
+    "video:",
+    "post:",
+    "playlist:"
+  ],
   "exempt_author_associations": [
     "OWNER",
     "MEMBER",
