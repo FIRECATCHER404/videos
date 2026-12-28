@@ -210,6 +210,7 @@ function toggleList(item,like) {
 function showOptions(button,item) {
   const menu = document.createElement("div");
   menu.id = "options";
+  menu.dataset.openedAtY = String(window.scrollY);
   const saved = read("later",[]).includes(likeKey(item));
   menu.innerHTML = `${playable(item) ? `<button data-save="${h(item.id)}">${icon("later")}${saved?"Remove from Watch later":"Save to Watch later"}</button>` : ""}
     <button data-share="${h(item.id)}">${icon("share")}Share</button>`;
@@ -309,7 +310,11 @@ document.addEventListener("keydown",e => {
 document.addEventListener("error", e => {
   if (e.target.matches?.(".thumb img")) e.target.remove();
 },true);
-window.addEventListener("scroll",()=>$("#options")?.remove(),{passive:true});
+window.addEventListener("scroll",()=>{
+  // Scrolling a card into view can deliver its scroll event after the click.
+  const menu = $("#options");
+  if (menu && window.scrollY !== Number(menu.dataset.openedAtY)) menu.remove();
+},{passive:true});
 window.addEventListener("popstate",route);
 window.addEventListener("pagehide",()=>player?.remember());
 applyTheme(currentTheme());

@@ -103,6 +103,8 @@ def run(browser, html, media):
     assert page.locator(".post-card").count()==1
     assert "secret" not in page.locator("main").inner_text()
     click("[data-more=film]")
+    page.evaluate("window.dispatchEvent(new Event('scroll'))")
+    assert page.locator("#options").is_visible()
     click("[data-save=film]")
     click("a[href='?section=later']")
     assert page.locator(".card").count()==1
