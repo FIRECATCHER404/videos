@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SelfTube</title>
+  <meta id="metaDescription" name="description" content="Watch videos from Neoj.">
+  <meta id="themeColor" name="theme-color" content="#111112">
+  <meta id="ogTitle" property="og:title" content="SelfTube">
+  <meta id="ogDescription" property="og:description" content="Watch videos from Neoj.">
+  <meta id="ogType" property="og:type" content="website">
+  <meta id="ogUrl" property="og:url" content="https://firecatcher404.github.io/videos/">
+  <meta id="ogImage" property="og:image" content="https://firecatcher404.github.io/videos/preview.svg">
+  <meta property="og:image:type" content="image/svg+xml">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:site_name" content="FIRECATCHER404">
+  <meta id="twitterTitle" name="twitter:title" content="SelfTube">
+  <meta id="twitterDescription" name="twitter:description" content="Watch videos from Neoj.">
+  <meta id="twitterImage" name="twitter:image" content="https://firecatcher404.github.io/videos/preview.svg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/channel.png">
+  <link rel="stylesheet" href="assets/site.css">
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem("videos-theme") || "dark" } catch {}
+  </script>
+  <script defer src="assets/library.js"></script>
+  <script type="application/json" id="local-art">{"version":1,"images":{}}</script>
+  <script defer src="assets/channel.js"></script>
+  <script defer src="assets/icons.js"></script>
+  <script defer src="assets/player.js"></script>
+  <script defer src="assets/comments.js"></script>
+  <script defer src="assets/app.js"></script>
+</head>
+<body>
+  <header>
+    <button class="round" id="menu" aria-label="Toggle navigation" data-icon="menu"></button>
+    <a class="brand" data-nav href="./" aria-label="SelfTube home">
+      <svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true"><rect x="0" y="1" width="34" height="24" rx="7" fill="#ff2038"/><path fill="#fff" d="M13 7.2v11.6L23 13z"/></svg>
+      SelfTube
+    </a>
+    <form id="search" role="search">
+      <input type="search" placeholder="Search" aria-label="Search channel" id="searchInput" autocomplete="off" maxlength="250">
+      <button aria-label="Search" data-icon="search"></button>
+    </form>
+    <div class="tools">
+      <button class="round" id="mobileSearch" aria-label="Show search" data-icon="search"></button>
+      <button class="round" id="refresh" aria-label="Refresh library" title="Refresh library" data-icon="refresh"></button>
+      <button class="round" id="theme"></button>
+      <a data-nav href="./" aria-label="Channel home"><img class="avatar" data-channel src="assets/channel.png" alt=""></a>
+    </div>
+  </header>
+  <button id="scrim" aria-label="Close navigation" tabindex="-1"></button>
+  <nav id="rail" aria-label="Library"></nav>
+  <main>
+    <div role="status" id="status">Loading videos…</div>
+    <div id="content"></div>
+    <noscript>Turn on JavaScript to browse SelfTube.</noscript>
+  </main>
+  <div id="toast" role="status" hidden></div>
+  <dialog id="shareDialog" aria-labelledby="shareHeading">
+    <div class="row"><h2 id="shareHeading">Share</h2><button class="round push" aria-label="Close" data-icon="close" id="closeShare"></button></div>
+    <div class="row"><input aria-label="Share link" id="link" readonly><button class="primary" id="copy">Copy</button></div>
+    <label id="startLabel"><input type="checkbox" id="startAt"> Start at <span></span></label>
+    <label id="cardLabel"><input type="checkbox" id="shareCard"> Use share card for Discord</label>
+  </dialog>
+</body>
+</html>

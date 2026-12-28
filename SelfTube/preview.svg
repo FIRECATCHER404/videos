@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-labelledby="title">
+  <title id="title">Neoj on SelfTube</title>
+  <rect width="1200" height="630" fill="#111112"/>
+  <g transform="translate(230 200)">
+    <rect width="188" height="132" rx="38" fill="#ff2038"/>
+    <path fill="#fff" d="M74 34v64l55-32z"/>
+    <g font-family="Segoe UI,Arial,sans-serif" fill="#f7f7f8">
+      <text x="213" y="110" font-size="134" font-weight="750" letter-spacing="-8">SelfTube</text>
+      <text x="370" y="230" font-size="49" text-anchor="middle" fill="#aaaab0">Neoj · @FIRECATCHER404</text>
+    </g>
+  </g>
+</svg>
