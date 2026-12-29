@@ -14,6 +14,7 @@ const paths = {
   liked:"M7 10 12 3c1-1.8 4 0 3 3l-1 4h5q3 0 2 3l-2 6q-.5 2-3 2H7zM3 10h4v11H3z",
   play:"M6 3.5 20 12 6 20.5Z",pause:"M6 4h4v16H6zM14 4h4v16h-4z",
   share:"M3 19c1-9 6-11 11-11V3l8 8-8 8v-5c-5 0-8 1-11 5Z",
+  code:"m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16",
   grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   list:"M3 4h6v6H3zM3 14h6v6H3zM13 5h8m-8 4h6m-6 6h8m-8 4h6",
   more:"M12 5v.1M12 12v.1M12 19v.1",close:"M5 5l14 14M19 5 5 19",

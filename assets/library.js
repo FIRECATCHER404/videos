@@ -362,6 +362,7 @@ function releaseToContentPart(release) {
     originalUrl: releaseVideoUrl,
     videoName: assets.video ? assets.video.name : "",
     videoSize: assets.video ? assets.video.size : 0,
+    frame: assets.thumbnail ? "" : legacy,
     thumbnailUrl: assets.thumbnail ? assets.thumbnail.browser_download_url : poster,
     captions: captionsForAssets(metadata, assets),
     chapters: normalizeChapters(metadata.chapters),

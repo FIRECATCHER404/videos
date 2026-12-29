@@ -15,7 +15,7 @@ from build_site import profile_page
 from mytube_config import make_profile
 
 BASE = "https://mytube.test/"
-PROFILE = make_profile("sample-creator","videos","Creator",site=BASE,pages=BASE)
+PROFILE = make_profile("sample-creator","videos","Creator",site="https://sample.example/")
 API = "https://api.github.com/repos/sample-creator/videos/"
 THREAD = "https://github.com/sample-creator/videos/issues/10"
 VTT = "WEBVTT\n\n00:00.000 --> 00:01.000\nFirst\n\n00:03.000 --> 00:05.000\nSecond\n"
@@ -87,6 +87,7 @@ def run(browser, html, media):
     page.wait_for_load_state("networkidle")
     assert page.title()==page.locator(".channel h1").inner_text()=="Creator's MyTube"
     assert "Creator's MyTube" in page.locator(".card").first.inner_text()
+    assert page.locator("#rail a[href='https://tmt-nexus.github.io/'] + a").get_attribute("href")=="https://github.com/FIRECATCHER404/MyTube"
     banner = page.locator(".banner")
     default = Image.open(BytesIO(banner.screenshot())).convert("RGB")
     def banner_delta():

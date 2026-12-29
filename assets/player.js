@@ -93,6 +93,7 @@ function watch(item, playOnOpen) {
     const history = read("history",{});
     history[historyKey] = {time:finished ? total : time(), duration:total, at:Date.now()};
     save("history",history);
+    activity.record(item);
     lastSave = Date.now();
   }
   function display(t = time()) {

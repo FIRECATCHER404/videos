@@ -2,7 +2,7 @@
 
 [**Watch the channel**](https://firecatcher404.github.io/videos/)
 
-[**Create your channel**](https://github.com/FIRECATCHER404/MyTube/generate) · [Browse MyTube Nexus](https://tmt-nexus.github.io/)
+[**Create your channel**](https://github.com/FIRECATCHER404/MyTube/generate) · [Browse The MyTube Nexus](https://tmt-nexus.github.io/)
 
 One public GitHub repository holds your player, profile, pictures, release assets, playback copies and discussion threads. The template starts empty. You can use and customize the MyTube code for your own website. Each creator keeps their own videos, pictures and other content.
 
@@ -20,7 +20,7 @@ One public GitHub repository holds your player, profile, pictures, release asset
 
 ### Listing your channel
 
-Select **List my public channel on MyTube Nexus** during setup and publish. This sets the `mytube-channel` topic and your listing preference in `mytube.json`. The [directory](https://github.com/tmt-nexus/tmt-nexus.github.io) checks GitHub twice an hour. Indexing and caches can delay changes. Uncheck and republish to leave. Nexus verifies each channel profile against its repository and links to the creator’s chosen HTTPS website. It shows channels only. Saved channels stay in your browser.
+Select **List my public channel on The MyTube Nexus** during setup and publish. This sets the `mytube-channel` topic and your listing preference in `mytube.json`. The [directory](https://github.com/tmt-nexus/tmt-nexus.github.io) checks GitHub twice an hour. Indexing and caches can delay changes. Uncheck and republish to leave. Nexus verifies each channel profile against its repository and links to the creator’s chosen HTTPS website. It shows channels only. Saved channels stay in your browser.
 
 ### Your own website
 
@@ -41,7 +41,7 @@ Use credentials for the channel repository only. Setup needs administration, Pag
 
 ## Change channel pictures
 
-Open **Channel pictures** at the top of the uploader, or run the editor directly in this folder. It uses Python 3.10+ with Tk and Pillow.
+Double-click **MyTube Pictures.pyw** on Windows, choose **Profile picture and banner** in Channel setup, or open **Channel pictures** in the uploader. The editor previews the avatar and banner together. It uses Python 3.10+ with Tk and Pillow.
 
 ```powershell
 python -m pip install Pillow
@@ -49,11 +49,17 @@ python channel_art.py
 ```
 
 1. Use **Load published** to start with the current live pictures if this is a fresh copy of the tool.
-2. Select **Channel banner**, **Profile picture**, **Home background** or **Watch background** and click **Choose picture**. Adjust the horizontal and vertical position. Toggle **Phone preview** to check the narrower crop. **Use on both pages** copies the current background and position to the other page.
+2. Select **Channel banner**, **Profile picture**, **Home background** or **Watch background** and use the matching **Choose** button. Adjust the horizontal and vertical position. Toggle **Phone preview** to check the narrower crop. **Use on both pages** copies the current background and position to the other page.
 3. **Save & preview locally** writes your choices to `channel-art.json` and opens the rebuilt `dist/index.html`. It does not post anything. The browser dims page backgrounds behind text.
 4. **Publish to GitHub** updates the edited pictures in `docs/channel-art.json` and starts the Pages deployment. Reload the site after deployment. To remove an override, use **Restore default** and publish again.
 
 The editor takes the first frame of PNG, WebP, JPEG, BMP and GIF files, applies orientation and makes a smaller WebP without the original file metadata. Original files and GitHub profile settings stay unchanged. Publish only pictures you want in public Git history. The tool uses the uploader's GitHub credentials with write access to the Pages repository. The token is never included in the website or picture file.
+
+## Your library
+
+[History](https://tmt-nexus.github.io/library/?view=history) and [Liked videos](https://tmt-nexus.github.io/library/?view=liked) combine public videos and Shorts across channels on this browser. Visit channels through Nexus to save activity automatically. When watching directly on a creator website, open History, Liked videos or The MyTube Nexus from that channel to include its existing activity. Allow the new tab to open. File previews and blocked popups keep a local library.
+
+Watch later and drafts stay separate for each creator. Your library stays in browser storage. Each channel can sync only its own entries. Clearing History on Nexus clears all synced channels and leaves your likes intact.
 
 ## Watch
 

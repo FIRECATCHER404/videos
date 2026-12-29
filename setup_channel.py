@@ -1,5 +1,7 @@
 """Set up a public MyTube template copy, or update its appearance."""
 import argparse
+import os
+import sys
 import base64
 import json
 import re
@@ -11,7 +13,7 @@ from urllib.parse import quote
 import webbrowser
 
 import build_site
-from mytube_config import CHANNEL, ROOT, make_profile, channel_name
+from mytube_config import CHANNEL, ROOT, make_profile, channel_name, read_profile
 from upload_videos import GitHubError, GITHUB_API, request_json, get_default_token
 
 TEMPLATE = "FIRECATCHER404/MyTube"
@@ -164,17 +166,30 @@ class Setup:
             if key=="owner":
                 control.focus_set()
         self.inputs["listed"] = tk.BooleanVar(root, value=CHANNEL["listed"])
-        ttk.Checkbutton(frame,text="List my public channel on MyTube Nexus",
+        ttk.Checkbutton(frame,text="List my public channel on The MyTube Nexus",
                         variable=self.inputs["listed"]).grid(row=12,column=0,columnspan=3,sticky="w",pady=8)
         self.status = tk.StringVar(root,value="Leave the URL blank for GitHub Pages and the token blank to use your GitHub sign-in.")
         ttk.Label(frame,wraplength=518,textvariable=self.status).grid(row=13,column=0,columnspan=3,sticky="w",pady=6)
+        self.pictures = ttk.Button(frame,text="Profile picture and banner",command=self.open_art)
+        self.pictures.grid(row=14,column=0,columnspan=2,sticky="w",pady=(14,0))
         buttons = ttk.Frame(frame)
-        buttons.grid(row=14,column=0,columnspan=3,sticky="e",pady=(14,0))
-        self.actions = []
+        buttons.grid(row=15,column=0,columnspan=3,sticky="e",pady=(10,0))
+        self.actions = [self.pictures]
         for title, action in [("Preview", "preview"), ("Save locally","save"), ("Publish to GitHub","publish")]:
             button = ttk.Button(buttons,text=title,command=lambda a=action:self.submit(a))
             button.pack(side="left",padx=(8,0))
             self.actions.append(button)
+
+    def open_art(self):
+        # Use a fresh process so a newly saved owner/repo takes effect immediately.
+        profile = read_profile()
+        if any(profile[k].lower()!=self.inputs[k].get().strip().lower() for k in ("owner","repo")):
+            self.status.set("Save your channel locally before opening its picture editor.")
+            return
+        env = os.environ.copy()
+        if self.inputs["token"].get().strip():
+            env["GITHUB_TOKEN"] = self.inputs["token"].get().strip()
+        subprocess.Popen([sys.executable,str(ROOT/"MyTube Pictures.pyw")],cwd=ROOT,env=env)
 
     def color(self):
         var = self.inputs["accent"]

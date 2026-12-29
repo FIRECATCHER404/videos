@@ -67,7 +67,7 @@ def render(profile, art=None):
     page = page.replace('<link rel="stylesheet" href="assets/site.css">',f"<style>\n{style}\n</style>")
     scripts = []
     for tag, name in re.findall(r'(<script defer src="assets/([\w.-]+)"></script>)', page):
-        page = page.replace(tag, "")
+        page = page.replace("  "+tag+"\n", "").replace(tag,"")
         script = (ASSETS / name).read_text(encoding="utf-8")
         if name == "library.js":
             frames = {f.stem:image(f) for f in ASSETS.glob("*.jpg") if f.stem in profile.get("frames",{}).values()}

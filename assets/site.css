@@ -2,7 +2,7 @@
   color-scheme:dark;
   --bg:#111112; --ink:#f7f7f8; --sub:#aaaab0; --line:#313135;
   --soft:#252527; --hover:#353538; --input:#171719; --link:#69bafa;
-  --accent:#ff2542; --header:68px; --side:222px;
+  --accent:#ff2542; --header:68px; --side:239px;
   font:14px/1.45 "Segoe UI",Arial,sans-serif;
 }
 :root[data-theme=midnight] {--bg:#000;--soft:#1a1a1a;--input:#080808}
@@ -44,7 +44,7 @@ header {position:fixed;z-index:12;top:0;left:0;right:0;height:var(--header);back
 #mobileSearch,#scrim {display:none}
 #rail {position:fixed;top:var(--header);bottom:0;left:0;z-index:11;background:var(--bg);width:var(--side);padding:14px 14px;overflow:auto}
 #rail a {padding:0 17px;gap:22px;border-radius:11px;min-height:44px;margin-bottom:3px;font-size:15px;font-weight:500}
-#rail .icon {width:22px;height:22px}
+#rail .icon {width:22px;height:22px;flex:none}
 #rail a[aria-current] {background:var(--soft);font-weight:650}
 #rail a[aria-current] .icon {color:var(--accent)}
 #rail hr {border:none;border-bottom:1px solid var(--line);margin:18px 4px}

@@ -61,9 +61,11 @@ function applyTheme(theme) {
 function drawRail() {
   $("#rail").innerHTML = Object.entries(labels).map(([key,label]) =>
     `${key === "history" ? "<hr><strong>You</strong>" : ""}
-    <a data-nav href="${h(pageLink(key))}" ${state.section === key && !state.active ? 'aria-current="page"' : ""}>
+    <a ${activity.attributes(key,pageLink(key))} ${state.section === key && !state.active ? 'aria-current="page"' : ""}>
       ${icon(key, key === "home" && state.section === key && !state.active)}${label}
-    </a>`).join("") + `<hr><a href="https://tmt-nexus.github.io/">${icon("grid")}MyTube Nexus</a>`;
+    </a>`).join("") + `<hr>
+    <a ${activity.attributes("directory","https://tmt-nexus.github.io/")}>${icon("grid")}The MyTube Nexus</a>
+    <a href="https://github.com/FIRECATCHER404/MyTube" target="_blank" rel="noopener noreferrer">${icon("code")}MyTube on GitHub</a>`;
 }
 function playlistItems(item) {
   return item.playlistItems.map(id => state.visible.find(x => x.id === id && playable(x))).filter(Boolean);
@@ -158,7 +160,7 @@ function library() {
     ${items.length ? grid(items) : `<div class="empty">${query ? "No matches. Try another search." : empty[section] || "No " + h(title.toLowerCase()) + " yet."}</div>`}
     ${shelves}`;
   $("#clearHistory")?.addEventListener("click",()=>{
-    if (confirm("Clear watch history and resume positions on this browser?")) {save("history",{}); library()}
+    if (confirm("Clear watch history and resume positions on this browser?")) {save("history",{}); activity.clear(); library()}
   });
 }
 function actionButtons(item) {
@@ -210,6 +212,7 @@ function toggleList(item,like) {
   else keys.add(key);
   if (like) {
     writeLikedKeys(keys);
+    activity.like(item,!remove);
     const counts = readLikeCounts();
     counts[key] = remove ? 0 : 1;
     writeLikeCounts(counts);
@@ -273,6 +276,7 @@ async function load(forceRefresh = false) {
     state.items = groupContentParts(releases.map(releaseToContentPart).filter(Boolean)).sort(sortedByDate);
     $("#status").textContent = source === "stale-cache" ? "Showing saved videos. GitHub is currently unavailable." : "";
     route();
+    activity.ready();
   } catch (e) {
     console.error(e);
     $("#status").textContent = "Couldn’t load videos. Use Refresh to try again. " + e.message;
@@ -280,6 +284,7 @@ async function load(forceRefresh = false) {
 }
 document.addEventListener("click",event => {
   const target = event.target;
+  if (activity.follow(event)) return;
   const a = target.closest("a[data-nav]");
   $("#options")?.remove();
   if (a && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey) {

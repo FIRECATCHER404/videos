@@ -25,7 +25,7 @@
   color-scheme:dark;
   --bg:#111112; --ink:#f7f7f8; --sub:#aaaab0; --line:#313135;
   --soft:#252527; --hover:#353538; --input:#171719; --link:#69bafa;
-  --accent:#ff2542; --header:68px; --side:222px;
+  --accent:#ff2542; --header:68px; --side:239px;
   font:14px/1.45 "Segoe UI",Arial,sans-serif;
 }
 :root[data-theme=midnight] {--bg:#000;--soft:#1a1a1a;--input:#080808}
@@ -67,7 +67,7 @@ header {position:fixed;z-index:12;top:0;left:0;right:0;height:var(--header);back
 #mobileSearch,#scrim {display:none}
 #rail {position:fixed;top:var(--header);bottom:0;left:0;z-index:11;background:var(--bg);width:var(--side);padding:14px 14px;overflow:auto}
 #rail a {padding:0 17px;gap:22px;border-radius:11px;min-height:44px;margin-bottom:3px;font-size:15px;font-weight:500}
-#rail .icon {width:22px;height:22px}
+#rail .icon {width:22px;height:22px;flex:none}
 #rail a[aria-current] {background:var(--soft);font-weight:650}
 #rail a[aria-current] .icon {color:var(--accent)}
 #rail hr {border:none;border-bottom:1px solid var(--line);margin:18px 4px}
@@ -335,7 +335,7 @@ body:not(.theater) .vertical .stage:not(:fullscreen) {aspect-ratio:auto;height:m
 
 </style>
   
-  <script type="application/json" id="channel-profile">{"version":1,"platform":"MyTube","owner":"FIRECATCHER404","repo":"videos","creator":"Neo","name":"Neo's MyTube","title":"Neo's MyTube","description":"I code stuff","site":"https://firecatcher404.github.io/videos/","pages":"https://firecatcher404.github.io/videos/","accent":"#ff2542","theme":"dark","layout":"grid","listed":true,"legacyReleases":[364378239,315359062,501500636,315433382,315423208,315419252,314918727,314850211],"frames":{"501500636":"nms-1","315419252":"letsplay-video-1","314918727":"video1","314850211":"2026-04-28-12-00-11"},"releasePlayback":[501500636]}</script>
+  <script type="application/json" id="channel-profile">{"version":1,"platform":"MyTube","owner":"FIRECATCHER404","repo":"videos","creator":"Neo","name":"Neo's MyTube","title":"Neo's MyTube","description":"I code stuff","site":"https://firecatcher404.github.io/videos/","pages":"https://firecatcher404.github.io/videos/","accent":"#15b853","theme":"dark","layout":"grid","listed":true,"legacyReleases":[364378239,315359062,501500636,315433382,315423208,315419252,314918727,314850211],"frames":{"501500636":"nms-1","315419252":"letsplay-video-1","314918727":"video1","314850211":"2026-04-28-12-00-11"},"releasePlayback":[501500636]}</script>
   <script>
     const profile = JSON.parse(document.getElementById("channel-profile").textContent);
     const themeKey = "mytube-theme:" + profile.owner + "/" + profile.repo;
@@ -344,13 +344,7 @@ body:not(.theater) .vertical .stage:not(:fullscreen) {aspect-ratio:auto;height:m
     try { root.dataset.theme = localStorage.getItem(themeKey) || profile.theme } catch {}
     root.style.setProperty("--accent",profile.accent);
   </script>
-  
   <script type="application/json" id="local-art">{"version":1,"images":{}}</script>
-  
-  
-  
-  
-  
 </head>
 <body>
   <header>
@@ -750,6 +744,7 @@ function releaseToContentPart(release) {
     originalUrl: releaseVideoUrl,
     videoName: assets.video ? assets.video.name : "",
     videoSize: assets.video ? assets.video.size : 0,
+    frame: assets.thumbnail ? "" : legacy,
     thumbnailUrl: assets.thumbnail ? assets.thumbnail.browser_download_url : poster,
     captions: captionsForAssets(metadata, assets),
     chapters: normalizeChapters(metadata.chapters),
@@ -994,6 +989,7 @@ const paths = {
   liked:"M7 10 12 3c1-1.8 4 0 3 3l-1 4h5q3 0 2 3l-2 6q-.5 2-3 2H7zM3 10h4v11H3z",
   play:"M6 3.5 20 12 6 20.5Z",pause:"M6 4h4v16H6zM14 4h4v16h-4z",
   share:"M3 19c1-9 6-11 11-11V3l8 8-8 8v-5c-5 0-8 1-11 5Z",
+  code:"m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16",
   grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   list:"M3 4h6v6H3zM3 14h6v6H3zM13 5h8m-8 4h6m-6 6h8m-8 4h6",
   more:"M12 5v.1M12 12v.1M12 19v.1",close:"M5 5l14 14M19 5 5 19",
@@ -1112,6 +1108,7 @@ function watch(item, playOnOpen) {
     const history = read("history",{});
     history[historyKey] = {time:finished ? total : time(), duration:total, at:Date.now()};
     save("history",history);
+    activity.record(item);
     lastSave = Date.now();
   }
   function display(t = time()) {
@@ -1480,6 +1477,123 @@ function renderComments(item) {
 
 </script>
 <script>
+// A creator only exchanges its own public video activity with the Nexus window.
+// File previews, blocked popups and sites without Nexus keep their local library.
+const activity = (() => {
+  const nexus = "https://tmt-nexus.github.io";
+  const slug = profile.owner+"/"+profile.repo;
+  const hosted = !!profile.owner && [profile.site,profile.pages].some(url=>
+    url && new URL(url).origin===location.origin && location.protocol==="https:");
+  let peer, initialized = false;
+  const isVideo = item => playable(item) && isVisibleItem(item);
+
+  function attributes(key,href) {
+    if (!hosted || !["directory","history","liked"].includes(key)) {
+      return `${key==="directory" ? 'target="_top"' : 'data-nav'} href="${h(href)}"`;
+    }
+    const url = key==="directory" ? nexus+"/" : nexus+"/library/?view="+key;
+    return `data-nexus="${key}" href="${url}" target="_top"`;
+  }
+
+  function send(items = state.visible,full = false) {
+    if (!peer || peer.closed || !initialized) return;
+    const history = read("history",{}), updates = read("likeUpdates",{}), likes = readLikedKeys();
+    const rows = [];
+    for (const item of items) {
+      if (!isVideo(item)) continue;
+      const key = likeKey(item), track = history[key];
+      const liked = updates[key] || (likes.has(key) ? 1 : 0);
+      if (!liked && !track) continue;
+      rows.push({
+        type:item.type,id:item.id,title:item.title,liked,watched:track?.at || 0,
+        time:track?.time || 0,duration:track?.duration || item.totalDuration || 0,
+        thumbnail:item.frame ? `https://raw.githubusercontent.com/${slug}/HEAD/assets/${item.frame}.jpg` :
+          item.thumbnailUrl?.startsWith("https://") ? item.thumbnailUrl : ""
+      });
+    }
+    peer.postMessage({kind:"mytube:activity",slug,rows,full,
+      cleared:read("historyCleared",0)},nexus);
+  }
+
+  function restore(data) {
+    const likes = readLikedKeys(), history = read("history",{}), updates = read("likeUpdates",{});
+    const cleared = Math.max(read("historyCleared",0), data.cleared);
+    for (const [key,track] of Object.entries(history)) if (track.at <= cleared) delete history[key];
+    for (const row of data.rows) {
+      const key = likeKey(row);
+      if (Math.abs(row.liked)>Math.abs(updates[key] || 0)) {
+        updates[key] = row.liked;
+        if (row.liked>0) likes.add(key);
+        else likes.delete(key);
+      }
+      if (row.watched > Math.max(cleared,history[key]?.at || 0)) {
+        history[key] = {at:row.watched,time:row.time,duration:row.duration};
+      }
+    }
+    writeLikedKeys(likes);
+    save("likeUpdates",updates);
+    save("historyCleared",cleared);
+    save("history",history);
+    if (state.active && $(".buttons")) $(".buttons").innerHTML = actionButtons(state.active);
+    else if (initialized && !state.active) library();
+  }
+
+  window.addEventListener("message",event=>{
+    if (!hosted || event.origin!==nexus || !event.source) return;
+    const data = event.data;
+    if (data?.kind==="mytube:connect" && (event.source===peer ||
+        (parent!==window && event.source===parent))) {
+      peer = event.source;
+      send(undefined,true);
+    } else if (data?.kind==="mytube:restore" && event.source===peer && data.slug===slug) {
+      restore(data);
+    }
+  });
+
+  function follow(event) {
+    const link = event.target.closest("[data-nexus]");
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return false;
+    event.preventDefault();
+    player?.remember();
+    const view = link.dataset.nexus;
+    if (peer && peer===parent && window!==parent) {
+      send();
+      peer.postMessage({kind:"mytube:open",slug,view},nexus);
+    } else {
+      // An explicit click opens a first-party page even when third-party
+      // storage is partitioned. No watch data goes into a URL or request.
+      const tab = window.open(link.href,"_blank");
+      if (tab) peer = tab;
+      else if (view==="directory") location.assign(link.href);
+      else {
+        navigate(pageLink(view));
+        toast("Allow the Nexus tab to see all channels. Showing this channel only.");
+      }
+    }
+    return true;
+  }
+
+  function ready() {
+    initialized = true;
+    if (hosted && window!==parent) parent.postMessage({kind:"mytube:ready",slug},nexus);
+    send(undefined,true);
+  }
+  return {
+    attributes,follow,ready,
+    record(item) { send([item]) },
+    like(item,liked) {
+      if (!isVideo(item)) return;
+      const updates = read("likeUpdates",{});
+      updates[likeKey(item)] = liked ? Date.now() : -Date.now();
+      save("likeUpdates",updates);
+      send([item]);
+    },
+    clear() { save("historyCleared",Date.now()); send() }
+  };
+})();
+
+</script>
+<script>
 const $ = selector => document.querySelector(selector);
 const h = escapeHtml;
 const params = () => new URLSearchParams(location.search);
@@ -1543,9 +1657,11 @@ function applyTheme(theme) {
 function drawRail() {
   $("#rail").innerHTML = Object.entries(labels).map(([key,label]) =>
     `${key === "history" ? "<hr><strong>You</strong>" : ""}
-    <a data-nav href="${h(pageLink(key))}" ${state.section === key && !state.active ? 'aria-current="page"' : ""}>
+    <a ${activity.attributes(key,pageLink(key))} ${state.section === key && !state.active ? 'aria-current="page"' : ""}>
       ${icon(key, key === "home" && state.section === key && !state.active)}${label}
-    </a>`).join("") + `<hr><a href="https://tmt-nexus.github.io/">${icon("grid")}MyTube Nexus</a>`;
+    </a>`).join("") + `<hr>
+    <a ${activity.attributes("directory","https://tmt-nexus.github.io/")}>${icon("grid")}The MyTube Nexus</a>
+    <a href="https://github.com/FIRECATCHER404/MyTube" target="_blank" rel="noopener noreferrer">${icon("code")}MyTube on GitHub</a>`;
 }
 function playlistItems(item) {
   return item.playlistItems.map(id => state.visible.find(x => x.id === id && playable(x))).filter(Boolean);
@@ -1640,7 +1756,7 @@ function library() {
     ${items.length ? grid(items) : `<div class="empty">${query ? "No matches. Try another search." : empty[section] || "No " + h(title.toLowerCase()) + " yet."}</div>`}
     ${shelves}`;
   $("#clearHistory")?.addEventListener("click",()=>{
-    if (confirm("Clear watch history and resume positions on this browser?")) {save("history",{}); library()}
+    if (confirm("Clear watch history and resume positions on this browser?")) {save("history",{}); activity.clear(); library()}
   });
 }
 function actionButtons(item) {
@@ -1692,6 +1808,7 @@ function toggleList(item,like) {
   else keys.add(key);
   if (like) {
     writeLikedKeys(keys);
+    activity.like(item,!remove);
     const counts = readLikeCounts();
     counts[key] = remove ? 0 : 1;
     writeLikeCounts(counts);
@@ -1755,6 +1872,7 @@ async function load(forceRefresh = false) {
     state.items = groupContentParts(releases.map(releaseToContentPart).filter(Boolean)).sort(sortedByDate);
     $("#status").textContent = source === "stale-cache" ? "Showing saved videos. GitHub is currently unavailable." : "";
     route();
+    activity.ready();
   } catch (e) {
     console.error(e);
     $("#status").textContent = "Couldn’t load videos. Use Refresh to try again. " + e.message;
@@ -1762,6 +1880,7 @@ async function load(forceRefresh = false) {
 }
 document.addEventListener("click",event => {
   const target = event.target;
+  if (activity.follow(event)) return;
   const a = target.closest("a[data-nav]");
   $("#options")?.remove();
   if (a && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey) {

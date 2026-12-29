@@ -12,6 +12,7 @@ from urllib.parse import quote
 from PIL import Image, ImageDraw, ImageOps, ImageTk
 
 from build_site import ROOT, build
+from mytube_config import CHANNEL
 from upload_videos import (GITHUB_API, PAGES_OWNER, PAGES_REPO, GitHubError,
                            get_default_branch, get_default_token, request_json)
 
@@ -135,6 +136,7 @@ class PictureEditor:
         self.mobile = tk.BooleanVar(self.root)
         self.field = "banner"
         self.source = None
+        self.previews = {}
         box = ttk.Frame(self.root, padding=16)
         box.pack()
         title = ttk.Frame(box)
@@ -151,7 +153,7 @@ class PictureEditor:
         self.buttons = []
         line = ttk.Frame(box)
         line.pack(fill="x",pady=10)
-        self.button(line,"Choose picture…",self.choose)
+        self.choose_btn = self.button(line,"Choose picture...",self.choose)
         self.button(line,"Restore default", self.reset)
         self.both = self.button(line,"Use on both pages",self.use_both)
         self.sliders = []
@@ -191,6 +193,8 @@ class PictureEditor:
 
     def select(self, _event=None):
         self.field = list(FIELDS)[self.tabs.index("current")]
+        self.choose_btn.configure(text={"avatar":"Choose profile picture...", "banner":"Choose banner..."}.get(
+            self.field,"Choose background..."))
         pic = self.images.get(self.field)
         if pic:
             self.source = decode_picture(pic)
@@ -211,22 +215,27 @@ class PictureEditor:
         for slider in self.sliders:
             slider.configure(state="normal" if self.field in self.images and not self.busy else "disabled")
 
-    def draw(self):
-        mobile = self.mobile.get()
-        key = self.field
-        if key=="banner":
-            size = (376,104) if mobile else (636,109)
-        elif key=="avatar":
-            size = (92,92) if mobile else (168,168)
+    def preview_art(self, key, size):
+        pic = self.images.get(key)
+        x = pic["x"] if pic else 50
+        y = pic["y"] if pic else 46 if key=="banner" else 50
+        stamp = (size,id(pic),x,y)
+        cached = self.previews.get(key)
+        if cached and cached[0]==stamp and cached[1] is pic:
+            return cached[2]
+        if key==self.field:
+            source = self.source
+        elif pic:
+            source = decode_picture(pic)
         else:
-            size = (104,218) if mobile else (388,218)
-        canvas = self.canvas
-        canvas.delete("all")
-        if self.source is None:
-            canvas.create_text(330,114,fill="#c3c4c9",text="Your GitHub profile picture" if key=="avatar" else "Theme background • No picture selected",font=("Segoe UI",12))
-            return
-        crop = ImageOps.fit(self.source,size,method=Image.Resampling.BILINEAR,
-                            centering=(self.x.get()/100,self.y.get()/100))
+            path = ROOT/"assets"/DEFAULTS[key]
+            if not path.is_file():
+                return None
+            with Image.open(path) as src:
+                source = src.convert("RGBA")
+        if source is None:
+            return None
+        crop = ImageOps.fit(source,size,method=Image.Resampling.BILINEAR,centering=(x/100,y/100))
         bg = Image.new("RGBA",size,"#111112")
         if key=="avatar":
             mask = Image.new("L",size,0)
@@ -234,10 +243,45 @@ class PictureEditor:
             bg.paste(Image.alpha_composite(bg,crop),mask=mask)
         else:
             bg.alpha_composite(crop)
-        self.photo = ImageTk.PhotoImage(bg,master=self.root)
-        canvas.create_image(330,114,image=self.photo)
-        if key in ("home","watch"):
-            canvas.create_text(12,212,anchor="sw",width=122,fill="#ddd",text="The site dims the image behind text.")
+        photo = ImageTk.PhotoImage(bg,master=self.root)
+        self.previews[key] = (stamp,pic,photo)
+        return photo
+
+    def draw(self):
+        mobile = self.mobile.get()
+        canvas = self.canvas
+        canvas.delete("all")
+        if self.field in ("banner","avatar"):
+            size = (376,104) if mobile else (636,109)
+            left = (660-size[0])//2
+            diameter = 58 if mobile else 78
+            for key,rect,x,y in [("banner",size,left,12),("avatar",(diameter,diameter),left+4,134)]:
+                image = self.preview_art(key,rect)
+                if image:
+                    canvas.create_image(x,y,anchor="nw",image=image)
+                else:
+                    canvas.create_oval(x,y,x+diameter,y+diameter,fill="#29292e",outline="")
+                    canvas.create_text(x+diameter/2,y+diameter/2,text=CHANNEL["name"][:1],
+                                       fill="white",font=("Segoe UI",20,"bold"))
+                if self.field==key:
+                    outline = canvas.create_oval if key=="avatar" else canvas.create_rectangle
+                    outline(x-2,y-2,x+rect[0]+2,y+rect[1]+2,outline=CHANNEL["accent"],width=2)
+                hit = canvas.create_rectangle(x,y,x+rect[0],y+rect[1],outline="",fill="")
+                canvas.tag_bind(hit,"<Button-1>",lambda event,k=key:self.tabs.select(list(FIELDS).index(k)))
+            name = CHANNEL["name"]
+            limit = 25 if mobile else 40
+            x = left+diameter+20
+            canvas.create_text(x,152,text=name if len(name)<=limit else name[:limit-1]+"...",
+                               anchor="w",fill="white",font=("Segoe UI",15 if mobile else 19,"bold"))
+            handle = "@"+CHANNEL["owner"] if CHANNEL["owner"] else "GitHub profile picture by default"
+            canvas.create_text(x,183,text=handle,anchor="w",fill="#c3c4c9",font=("Segoe UI",10))
+            return
+        if self.source is None:
+            canvas.create_text(330,114,fill="#c3c4c9",text="Theme background - No picture selected",font=("Segoe UI",12))
+            return
+        size = (104,218) if mobile else (388,218)
+        canvas.create_image(330,114,image=self.preview_art(self.field,size))
+        canvas.create_text(12,212,anchor="sw",width=122,fill="#ddd",text="The site dims the image behind text.")
 
     def move(self, _value=None):
         pic = self.images.get(self.field)
@@ -303,9 +347,6 @@ class PictureEditor:
         self.busy = True
         self.set_enabled()
         self.status.set("Publishing pictures…" if publish_now else "Loading pictures from GitHub…")
-        if not PAGES_OWNER:
-            messagebox.showinfo("MyTube", "Connect your repository in Channel setup first.")
-            return
         token = self.token.get().strip()
         images, changed = self.images.copy(), self.pending.copy()
 
