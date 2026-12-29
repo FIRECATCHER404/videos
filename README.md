@@ -85,6 +85,14 @@ The editor takes the first frame of PNG, WebP, JPEG, BMP and GIF files, applies 
 
 Watch later and drafts stay separate for each creator. Your library stays in browser storage. Each channel can sync only its own entries. Clearing History on Nexus clears all synced channels and leaves your likes intact.
 
+### Popular channels
+
+[Popular channels](https://tmt-nexus.github.io/?view=popular) shows up to three listed channels by total likes across public videos and Shorts. Click **Like** to add a vote. Click **Liked** again or remove the video from your Nexus library to undo it. A long video split into several parts counts once.
+
+Listed channels use the shared MyTube Firebase project for voting. The public data contains counts by channel and video. An anonymous browser session and a private receipt let you remove your vote. Different browsers or clearing site data can create a new anonymous identity. The service does not receive your watch history, drafts or playlists. Older browser-only likes stay in your library. Unlisted videos and post likes stay local.
+
+Existing creators should [upgrade the player](#upgrade-an-existing-channel) to show public counts and count likes when visitors open their website directly.
+
 ## Watch
 
 - Search titles, descriptions, IDs and chapters. Sort by date or length. Play all follows the selected order. The three themes, Watch later, history, progress, likes and comment drafts are browser-local.

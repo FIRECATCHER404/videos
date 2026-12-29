@@ -434,7 +434,6 @@ const THEME_COLORS = {
   midnight: "#000000"
 };
 const THEME_STORAGE_KEY = themeKey;
-const LIKE_COUNTS_STORAGE_KEY = "mytube-counts:" + MYTUBE_CONFIG.commentsRepo;
 const LIKED_COOKIE_NAME = profile.legacyReleases?.length ? "videos_liked_items" : "mytube-liked-"+profile.owner+"-"+profile.repo;
 const RELEASES_CACHE_VERSION = 2;
 const RELEASES_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -547,32 +546,6 @@ function writeLikedKeys(keys) {
     localStorage.setItem(LIKED_COOKIE_NAME, data);
     if (data.length < 3900) writeCookie(LIKED_COOKIE_NAME, data);
   } catch { /* Storage may be blocked. */ }
-}
-
-function readLikeCounts() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(LIKE_COUNTS_STORAGE_KEY) || "{}");
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeLikeCounts(counts) {
-  try {
-    localStorage.setItem(LIKE_COUNTS_STORAGE_KEY, JSON.stringify(counts));
-  } catch {
-    // The button still changes visually even if storage is unavailable.
-  }
-}
-
-function localLikeState(item) {
-  const key = likeKey(item);
-  const likedKeys = readLikedKeys();
-  const liked = likedKeys.has(key);
-  const counts = readLikeCounts();
-  const savedCount = Math.max(0, Number(counts[key]) || 0);
-  return { key, liked, count: liked ? Math.max(1, savedCount) : savedCount };
 }
 
 function applyLibraryMeta() {
@@ -1515,6 +1488,127 @@ function renderComments(item) {
 
 </script>
 <script>
+"use strict";
+// The web key identifies this public Firebase app. Database rules authorize each change.
+// Use a separate anonymous session per creator. Only a single video's undo receipt
+// can cross between that creator and the viewer's own Nexus library.
+const videoLikes = (() => {
+  const database = "https://tmt-nexus-likes-default-rtdb.firebaseio.com";
+  const webKey = "AIzaSyDQ7pyinPrpbZp-dpOe1bg1keoV1f8XlTw";
+  const prefix = "mytube:vote:1:";
+  const pending = new Map(), sessions = new Map(), memory = new Map();
+  const channelKey = slug => slug.toLowerCase().replaceAll(".","~").replace("/","!");
+  const eligible = (slug,item) => /^[a-z0-9-]{1,39}\/[a-z0-9_.-]{1,100}$/i.test(slug) &&
+    ["video","short"].includes(item?.type) && /^[a-z0-9_-]{1,100}$/.test(item.id);
+  const path = (slug,item) => channelKey(slug)+"/"+item.type+":"+item.id;
+  const receipt = value => /^[a-zA-Z0-9_-]{1,128}$/.test(value?.uid||"") &&
+    /^[0-9a-f]{32}$/.test(value?.key||"") ? {uid:value.uid,key:value.key} : null;
+  function read(key) {
+    try { return JSON.parse(localStorage.getItem(prefix+key)) || memory.get(key) || {} }
+    catch { return memory.get(key) || {} }
+  }
+  function save(key,value) {
+    memory.set(key,value);
+    try { localStorage.setItem(prefix+key,JSON.stringify(value)) } catch {}
+  }
+  async function api(url, options={}) {
+    const response = await fetch(url,{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",
+      signal:AbortSignal.timeout(12000),...options});
+    if (!response.ok) throw new Error("Like service returned "+response.status);
+    return response.status===204 ? null : response.json();
+  }
+  async function session(channel) {
+    const key = "session:"+channel;
+    const old = read(key);
+    if (old.expires>Date.now()+90000) return old;
+    if (sessions.has(channel)) return sessions.get(channel);
+    const task = (async()=>{
+      const data = old.refresh ? await api("https://securetoken.googleapis.com/v1/token?key="+webKey,
+        {method:"POST",body:new URLSearchParams({grant_type:"refresh_token",refresh_token:old.refresh})}) :
+        await api("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key="+webKey,
+        {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({returnSecureToken:true})});
+      const user = {uid:data.localId || data.user_id, token:data.idToken || data.id_token,
+        refresh:data.refreshToken || data.refresh_token,expires:Date.now()+1000*Number(data.expiresIn || data.expires_in)};
+      if (!user.uid || !user.token || !user.refresh) throw Error("Anonymous login failed");
+      save(key,user);
+      return user;
+    })();
+    sessions.set(channel,task);
+    try { return await task } finally { sessions.delete(channel) }
+  }
+  async function submit(key,value) {
+    if (!!value.proof===value.on && !value.attempt) return value.proof;
+    const user = await session(key.split("/")[0]);
+    const auth = "?auth="+encodeURIComponent(user.token);
+    const ledger = "ledger/"+key+"/";
+    const existing = await api(database+"/"+ledger+"by/"+user.uid+".json"+auth);
+    if (value.on && existing) return {uid:user.uid,key:existing};
+    const proof = value.on ? {uid:user.uid,key:crypto.randomUUID().replaceAll("-","")} :
+      value.proof || (existing ? {uid:user.uid,key:existing} : null);
+    if (!proof || (!value.on && proof.uid===user.uid && !existing)) return null;
+    await api(database+"/.json"+auth+"&print=silent",{
+      method:"PATCH", keepalive:true,headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        ["counts/"+key]:{".sv":{increment:value.on?1:-1}},
+        [ledger+"last"]:proof,
+        [ledger+"by/"+proof.uid]:value.on?proof.key:null
+      })
+    });
+    return value.on ? proof : null;
+  }
+  // Coalesce rapid toggles while retaining the final intent across offline reloads.
+  function flush(key) {
+    if (pending.has(key)) return pending.get(key);
+    const task = (async()=>{
+      while (read(key).dirty) {
+        const value=read(key);
+        save(key,{...value,attempt:true});
+        const proof=await submit(key,value);
+        const next=read(key);
+        save(key,{...next,proof,attempt:false,dirty:next.on!==!!proof});
+        window.dispatchEvent(new CustomEvent("votesynced",{detail:key}));
+      }
+    })();
+    pending.set(key,task);
+    task.catch(()=>window.dispatchEvent(new Event("votepending"))).finally(()=>pending.delete(key));
+    return task;
+  }
+  function vote(slug,item,liked) {
+    if (!eligible(slug,item)) return;
+    const key=path(slug,item), old=read(key);
+    if (Math.abs(old.liked||0)>Math.abs(liked)) return;
+    save(key,{...old,liked,on:liked>0,dirty:true});
+    flush(key);
+  }
+  function accept(slug,item,liked,proof) {
+    if (!eligible(slug,item) || !liked || (liked>0 && !receipt(proof))) return;
+    const key=path(slug,item), old=read(key);
+    if (old.dirty && liked<0 && Math.abs(liked)>Math.abs(old.liked||0)) {
+      vote(slug,item,liked);
+      return;
+    }
+    if (!old.dirty && Math.abs(liked)>=Math.abs(old.liked||0))
+      save(key,{liked,on:liked>0,proof:receipt(proof)});
+  }
+  function retry() {
+    try {
+      for (const k of Object.keys(localStorage)) {
+        if (!k.startsWith(prefix)) continue;
+        const key=k.slice(prefix.length);
+        if (read(key).dirty) flush(key);
+      }
+    } catch {}
+  }
+  window.addEventListener("online",retry);
+  retry();
+  return {vote,accept,channelKey,eligible,path,
+    proof:(slug,item)=>receipt(read(path(slug,item)).proof),
+    totals:()=>api(database+"/counts.json"),
+    count:(slug,item)=>api(database+"/counts/"+path(slug,item)+".json")};
+})();
+
+</script>
+<script>
 // A creator only exchanges its own public video activity with the Nexus window.
 // File previews, blocked popups and sites without Nexus keep their local library.
 const activity = (() => {
@@ -1524,6 +1618,7 @@ const activity = (() => {
     url && new URL(url).origin===location.origin && location.protocol==="https:");
   let peer, initialized = false;
   const isVideo = item => playable(item) && isVisibleItem(item);
+  const ranked = item => hosted && profile.listed && isVideo(item) && videoLikes.eligible(slug,item);
 
   function attributes(key,href) {
     if (!hosted || !["directory","history","liked"].includes(key)) {
@@ -1544,12 +1639,13 @@ const activity = (() => {
       if (!liked && !track) continue;
       rows.push({
         type:item.type,id:item.id,title:item.title,liked,watched:track?.at || 0,
+        proof:liked>0 && ranked(item) ? videoLikes.proof(slug,item) : null,
         time:track?.time || 0,duration:track?.duration || item.totalDuration || 0,
         thumbnail:item.frame ? `https://raw.githubusercontent.com/${slug}/HEAD/assets/${item.frame}.jpg` :
           item.thumbnailUrl?.startsWith("https://") ? item.thumbnailUrl : ""
       });
     }
-    peer.postMessage({kind:"mytube:activity",slug,rows,full,
+    peer.postMessage({kind:"mytube:activity",slug,rows,full,sharedLikes:true,
       cleared:read("historyCleared",0)},nexus);
   }
 
@@ -1559,6 +1655,7 @@ const activity = (() => {
     for (const [key,track] of Object.entries(history)) if (track.at <= cleared) delete history[key];
     for (const row of data.rows) {
       const key = likeKey(row);
+      if (profile.listed) videoLikes.accept(slug,row,row.liked,row.proof);
       if (Math.abs(row.liked)>Math.abs(updates[key] || 0)) {
         updates[key] = row.liked;
         if (row.liked>0) likes.add(key);
@@ -1618,14 +1715,36 @@ const activity = (() => {
     }
     send(undefined,true);
   }
+  let counterRequest=0;
+  function updateCount(item) {
+    if (!item || !ranked(item)) return;
+    const request=++counterRequest;
+    const key = videoLikes.path(slug,item);
+    videoLikes.count(slug,item).then(value=>{
+      const count = document.querySelector("[data-votes]");
+      if (request===counterRequest && count && count.dataset.votes===key && (value===null || Number.isSafeInteger(value))) {
+        count.textContent = (value || 0).toLocaleString();
+      }
+    }).catch(()=>{});
+  }
+  document.addEventListener("visibilitychange",()=>{ if (!document.hidden) updateCount(state.active) });
+  window.addEventListener("votesynced",event=>{
+    const item=state.visible.find(i=>isVideo(i) && videoLikes.path(slug,i)===event.detail);
+    if (item) {
+      send([item]);
+      if (state.active===item) updateCount(item);
+    }
+  });
+  window.addEventListener("votepending",()=>toast("Saved here. Will retry syncing your like when online."));
   return {
-    attributes,follow,ready,
+    attributes,follow,ready,ranked,updateCount,
     record(item) { send([item]) },
     like(item,liked) {
       if (!isVideo(item)) return;
       const updates = read("likeUpdates",{});
       updates[likeKey(item)] = liked ? Date.now() : -Date.now();
       save("likeUpdates",updates);
+      if (ranked(item)) videoLikes.vote(slug,item,updates[likeKey(item)]);
       send([item]);
     },
     clear() { save("historyCleared",Date.now()); send() }
@@ -1839,9 +1958,12 @@ function library() {
 }
 function actionButtons(item) {
   const key = h(item.id);
-  const {liked} = localLikeState(item);
+  const liked = readLikedKeys().has(likeKey(item));
   const saved = read("later",[]).includes(likeKey(item));
-  return `<button data-like="${key}" aria-pressed="${liked}" title="Liked videos on this browser">${icon("liked", liked)}${liked?"Liked":"Like"}</button>
+  const shared = activity.ranked(item);
+  const count = shared ? `<span data-votes="${h(videoLikes.path(MYTUBE_CONFIG.commentsRepo,item))}"></span>` : "";
+  if (shared) queueMicrotask(()=>activity.updateCount(item));
+  return `<button data-like="${key}" aria-pressed="${liked}" title="${shared?"Counts toward Popular channels on Nexus":"Liked videos on this browser"}">${icon("liked", liked)}${liked?"Liked":"Like"}${count}</button>
     <button data-share="${key}">${icon("share")}Share</button>
     ${playable(item) ? `<button data-save="${key}" aria-pressed="${saved}" title="Watch later">${icon(saved?"check":"bookmark")}${saved?"Saved":"Save"}</button>` : ""}`;
 }
@@ -1910,9 +2032,6 @@ function toggleList(item,like) {
   if (like) {
     writeLikedKeys(keys);
     activity.like(item,!remove);
-    const counts = readLikeCounts();
-    counts[key] = remove ? 0 : 1;
-    writeLikeCounts(counts);
   } else save("later",remove ? [...keys] : [key,...read("later",[])]);
   toast((remove ? "Removed from " : "Added to ") + (like ? "Liked videos" : "Watch later"));
   if (item === state.active) $(".buttons").innerHTML = actionButtons(item);

@@ -22,7 +22,6 @@ const THEME_COLORS = {
   midnight: "#000000"
 };
 const THEME_STORAGE_KEY = themeKey;
-const LIKE_COUNTS_STORAGE_KEY = "mytube-counts:" + MYTUBE_CONFIG.commentsRepo;
 const LIKED_COOKIE_NAME = profile.legacyReleases?.length ? "videos_liked_items" : "mytube-liked-"+profile.owner+"-"+profile.repo;
 const RELEASES_CACHE_VERSION = 2;
 const RELEASES_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -135,32 +134,6 @@ function writeLikedKeys(keys) {
     localStorage.setItem(LIKED_COOKIE_NAME, data);
     if (data.length < 3900) writeCookie(LIKED_COOKIE_NAME, data);
   } catch { /* Storage may be blocked. */ }
-}
-
-function readLikeCounts() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(LIKE_COUNTS_STORAGE_KEY) || "{}");
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeLikeCounts(counts) {
-  try {
-    localStorage.setItem(LIKE_COUNTS_STORAGE_KEY, JSON.stringify(counts));
-  } catch {
-    // The button still changes visually even if storage is unavailable.
-  }
-}
-
-function localLikeState(item) {
-  const key = likeKey(item);
-  const likedKeys = readLikedKeys();
-  const liked = likedKeys.has(key);
-  const counts = readLikeCounts();
-  const savedCount = Math.max(0, Number(counts[key]) || 0);
-  return { key, liked, count: liked ? Math.max(1, savedCount) : savedCount };
 }
 
 function applyLibraryMeta() {

@@ -203,9 +203,12 @@ function library() {
 }
 function actionButtons(item) {
   const key = h(item.id);
-  const {liked} = localLikeState(item);
+  const liked = readLikedKeys().has(likeKey(item));
   const saved = read("later",[]).includes(likeKey(item));
-  return `<button data-like="${key}" aria-pressed="${liked}" title="Liked videos on this browser">${icon("liked", liked)}${liked?"Liked":"Like"}</button>
+  const shared = activity.ranked(item);
+  const count = shared ? `<span data-votes="${h(videoLikes.path(MYTUBE_CONFIG.commentsRepo,item))}"></span>` : "";
+  if (shared) queueMicrotask(()=>activity.updateCount(item));
+  return `<button data-like="${key}" aria-pressed="${liked}" title="${shared?"Counts toward Popular channels on Nexus":"Liked videos on this browser"}">${icon("liked", liked)}${liked?"Liked":"Like"}${count}</button>
     <button data-share="${key}">${icon("share")}Share</button>
     ${playable(item) ? `<button data-save="${key}" aria-pressed="${saved}" title="Watch later">${icon(saved?"check":"bookmark")}${saved?"Saved":"Save"}</button>` : ""}`;
 }
@@ -274,9 +277,6 @@ function toggleList(item,like) {
   if (like) {
     writeLikedKeys(keys);
     activity.like(item,!remove);
-    const counts = readLikeCounts();
-    counts[key] = remove ? 0 : 1;
-    writeLikeCounts(counts);
   } else save("later",remove ? [...keys] : [key,...read("later",[])]);
   toast((remove ? "Removed from " : "Added to ") + (like ? "Liked videos" : "Watch later"));
   if (item === state.active) $(".buttons").innerHTML = actionButtons(item);

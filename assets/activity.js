@@ -7,6 +7,7 @@ const activity = (() => {
     url && new URL(url).origin===location.origin && location.protocol==="https:");
   let peer, initialized = false;
   const isVideo = item => playable(item) && isVisibleItem(item);
+  const ranked = item => hosted && profile.listed && isVideo(item) && videoLikes.eligible(slug,item);
 
   function attributes(key,href) {
     if (!hosted || !["directory","history","liked"].includes(key)) {
@@ -27,12 +28,13 @@ const activity = (() => {
       if (!liked && !track) continue;
       rows.push({
         type:item.type,id:item.id,title:item.title,liked,watched:track?.at || 0,
+        proof:liked>0 && ranked(item) ? videoLikes.proof(slug,item) : null,
         time:track?.time || 0,duration:track?.duration || item.totalDuration || 0,
         thumbnail:item.frame ? `https://raw.githubusercontent.com/${slug}/HEAD/assets/${item.frame}.jpg` :
           item.thumbnailUrl?.startsWith("https://") ? item.thumbnailUrl : ""
       });
     }
-    peer.postMessage({kind:"mytube:activity",slug,rows,full,
+    peer.postMessage({kind:"mytube:activity",slug,rows,full,sharedLikes:true,
       cleared:read("historyCleared",0)},nexus);
   }
 
@@ -42,6 +44,7 @@ const activity = (() => {
     for (const [key,track] of Object.entries(history)) if (track.at <= cleared) delete history[key];
     for (const row of data.rows) {
       const key = likeKey(row);
+      if (profile.listed) videoLikes.accept(slug,row,row.liked,row.proof);
       if (Math.abs(row.liked)>Math.abs(updates[key] || 0)) {
         updates[key] = row.liked;
         if (row.liked>0) likes.add(key);
@@ -101,14 +104,36 @@ const activity = (() => {
     }
     send(undefined,true);
   }
+  let counterRequest=0;
+  function updateCount(item) {
+    if (!item || !ranked(item)) return;
+    const request=++counterRequest;
+    const key = videoLikes.path(slug,item);
+    videoLikes.count(slug,item).then(value=>{
+      const count = document.querySelector("[data-votes]");
+      if (request===counterRequest && count && count.dataset.votes===key && (value===null || Number.isSafeInteger(value))) {
+        count.textContent = (value || 0).toLocaleString();
+      }
+    }).catch(()=>{});
+  }
+  document.addEventListener("visibilitychange",()=>{ if (!document.hidden) updateCount(state.active) });
+  window.addEventListener("votesynced",event=>{
+    const item=state.visible.find(i=>isVideo(i) && videoLikes.path(slug,i)===event.detail);
+    if (item) {
+      send([item]);
+      if (state.active===item) updateCount(item);
+    }
+  });
+  window.addEventListener("votepending",()=>toast("Saved here. Will retry syncing your like when online."));
   return {
-    attributes,follow,ready,
+    attributes,follow,ready,ranked,updateCount,
     record(item) { send([item]) },
     like(item,liked) {
       if (!isVideo(item)) return;
       const updates = read("likeUpdates",{});
       updates[likeKey(item)] = liked ? Date.now() : -Date.now();
       save("likeUpdates",updates);
+      if (ranked(item)) videoLikes.vote(slug,item,updates[likeKey(item)]);
       send([item]);
     },
     clear() { save("historyCleared",Date.now()); send() }
