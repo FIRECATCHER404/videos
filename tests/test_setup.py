@@ -11,13 +11,15 @@ import upload_videos as uploader
 
 class ChannelTests(unittest.TestCase):
     def test_creator_identity(self):
-        current = make_profile("Original","channel","Neo",legacyReleases=[25],frames={"25":"art"})
+        current = make_profile("Original","channel","Neo",legacyReleases=[25],frames={"25":"art"},releasePlayback=[25])
         self.assertEqual(current["name"],"Neo's MyTube")
         data = dict(owner="Original",repo="channel",creator="Sam")
         self.assertEqual(setup.configured(data,current)["legacyReleases"],[25])
+        self.assertEqual(setup.configured(data,current)["releasePlayback"],[25])
         updated = setup.configured(dict(data,owner="Another"),current)
         self.assertEqual(updated["name"],"Sam's MyTube")
         self.assertEqual(updated["frames"],{})
+        self.assertEqual(updated["releasePlayback"],[])
         self.assertEqual(updated["legacyReleases"],[])
         self.assertEqual(updated["site"],"https://another.github.io/channel/")
         with patch.object(uploader,"CHANNEL",current):

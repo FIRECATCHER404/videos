@@ -28,7 +28,8 @@ def channel_name(creator):
 
 
 def make_profile(owner, repo, creator, description="", site="", accent="#ff2542",
-                 theme="dark", layout="grid", listed=False, pages="", legacyReleases=None, frames=None):
+                 theme="dark", layout="grid", listed=False, pages="", legacyReleases=None, frames=None,
+                 releasePlayback=None):
     owner, repo, creator = (s.strip() for s in (owner, repo, creator))
     title = channel_name(creator)
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}",owner):
@@ -42,7 +43,8 @@ def make_profile(owner, repo, creator, description="", site="", accent="#ff2542"
     pages = site_url(pages or pages_url(owner,repo))
     return dict(version=1, platform="MyTube", owner=owner, repo=repo, creator=creator, name=title, title=title,
                 description=description.strip(), site=site_url(site or pages), pages=pages,
-                accent=accent, theme=theme, layout=layout, listed=bool(listed), legacyReleases=legacyReleases or [], frames=frames or {})
+                accent=accent, theme=theme, layout=layout, listed=bool(listed), legacyReleases=legacyReleases or [],
+                frames=frames or {}, releasePlayback=releasePlayback or [])
 
 
 def read_profile(path=PROFILE_PATH):

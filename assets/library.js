@@ -341,7 +341,8 @@ function releaseToContentPart(release) {
     ? pagesMediaUrlForPart(tagData.id, 1, 1)
     : "";
   // Release assets also cover scheduled uploads and missing or delayed Pages copies.
-  const sources = metadata.originalFirst ? [releaseVideoUrl] : [pagesVideoUrl, legacyPagesVideoUrl, releaseVideoUrl];
+  const direct = metadata.originalFirst || profile.releasePlayback?.includes(release.id);
+  const sources = direct ? [releaseVideoUrl] : [pagesVideoUrl, legacyPagesVideoUrl, releaseVideoUrl];
   const videoSources = [...new Set(sources.filter(Boolean))];
   const legacy = LEGACY_FRAMES.get(release.id);
   const poster = legacy ? `assets/${legacy}.jpg` : "";

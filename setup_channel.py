@@ -38,7 +38,7 @@ def remote():
 def configured(values, current=CHANNEL):
     data = make_profile(**values)
     if all(data[key].lower() == current[key].lower() for key in ("owner","repo")):
-        for key in ("legacyReleases", "frames"):
+        for key in ("legacyReleases", "frames", "releasePlayback"):
             data[key] = current.get(key, data[key])
     return data
 
