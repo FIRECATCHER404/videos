@@ -63,7 +63,7 @@ function drawRail() {
     `${key === "history" ? "<hr><strong>You</strong>" : ""}
     <a data-nav href="${h(pageLink(key))}" ${state.section === key && !state.active ? 'aria-current="page"' : ""}>
       ${icon(key, key === "home" && state.section === key && !state.active)}${label}
-    </a>`).join("") + `<hr><a href="https://firecatcher404.github.io/tmt_nexus.github.io/">${icon("grid")}MyTube Nexus</a>`;
+    </a>`).join("") + `<hr><a href="https://tmt-nexus.github.io/">${icon("grid")}MyTube Nexus</a>`;
 }
 function playlistItems(item) {
   return item.playlistItems.map(id => state.visible.find(x => x.id === id && playable(x))).filter(Boolean);

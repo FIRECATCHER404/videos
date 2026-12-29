@@ -2,7 +2,7 @@
 
 [**Watch the channel**](https://firecatcher404.github.io/videos/)
 
-[**Create your channel**](https://github.com/FIRECATCHER404/MyTube/generate) · [Browse MyTube Nexus](https://firecatcher404.github.io/tmt_nexus.github.io/)
+[**Create your channel**](https://github.com/FIRECATCHER404/MyTube/generate) · [Browse MyTube Nexus](https://tmt-nexus.github.io/)
 
 One public GitHub repository holds your player, profile, pictures, release assets, playback copies and discussion threads. The template starts empty. You can use and customize the MyTube code for your own website. Each creator keeps their own videos, pictures and other content.
 
@@ -20,7 +20,7 @@ One public GitHub repository holds your player, profile, pictures, release asset
 
 ### Listing your channel
 
-Select **List my public channel on MyTube Nexus** during setup and publish. This sets the `mytube-channel` topic and your listing preference in `mytube.json`. The central directory checks GitHub twice an hour. Indexing and caches can delay changes. Uncheck and republish to leave. Nexus verifies each channel profile against its repository and links to the creator’s chosen HTTPS website. It shows channels only. Saved channels stay in your browser.
+Select **List my public channel on MyTube Nexus** during setup and publish. This sets the `mytube-channel` topic and your listing preference in `mytube.json`. The [directory](https://github.com/tmt-nexus/tmt-nexus.github.io) checks GitHub twice an hour. Indexing and caches can delay changes. Uncheck and republish to leave. Nexus verifies each channel profile against its repository and links to the creator’s chosen HTTPS website. It shows channels only. Saved channels stay in your browser.
 
 ### Your own website
 
