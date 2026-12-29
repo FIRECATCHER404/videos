@@ -1623,12 +1623,9 @@ class MyTubeUploader:
             return
         try:
             from channel_art import PictureEditor
-        except ModuleNotFoundError as error:
-            if error.name != "PIL":
-                raise
-            messagebox.showerror(APP_NAME, "Channel pictures needs Pillow. Install with python -m pip install Pillow")
-            return
-        PictureEditor(self.root, self.token.get())
+            PictureEditor(self.root, self.token.get())
+        except (ValueError, OSError) as error:
+            messagebox.showerror(APP_NAME, str(error), parent=self.root)
 
     def close(self):
         if self.busy:

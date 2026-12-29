@@ -282,12 +282,6 @@ class Setup:
         if not profile["owner"] or any(profile[k].lower()!=self.inputs[k].get().strip().lower() for k in ("owner","repo")):
             self.status.set("Save your channel locally or publish it before opening this tool.")
             return
-        if script in {"post_post.py","MyTube Pictures.pyw"}:
-            try:
-                from PIL import ImageTk
-            except ImportError:
-                messagebox.showerror("Picture tools", "Install Pillow with python -m pip install Pillow and try again.")
-                return
         env = os.environ.copy()
         if self.inputs["token"].get().strip():
             env["GITHUB_TOKEN"] = self.inputs["token"].get().strip()

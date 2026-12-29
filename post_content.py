@@ -9,6 +9,7 @@ import urllib.parse
 from dataclasses import dataclass
 from tkinter import BooleanVar, StringVar, Tk, messagebox
 from tkinter import ttk, filedialog
+from picture_tools import picture_problem, preview_photo
 
 from upload_videos import (
     APP_NAME, CHANNEL, GitHubError, upload_asset,
@@ -245,8 +246,6 @@ class ContentPoster:
         self.log_box.configure(state="disabled")
 
     def build_images(self, frame, row):
-        from PIL import ImageTk
-        self.ImageTk = ImageTk
         self.photos = []
         self.selected = 0
         self.alt = StringVar()
@@ -296,6 +295,10 @@ class ContentPoster:
         self.render_images()
 
     def add_images(self):
+        problem = picture_problem()
+        if problem:
+            messagebox.showerror("Post images", problem, parent=self.root)
+            return
         names = filedialog.askopenfilenames(parent=self.root,title="Add post images",
                 filetypes=[("Images","*.png *.jpg *.jpeg *.webp *.bmp *.gif"),("All files","*.*")])
         if not names:
@@ -304,7 +307,7 @@ class ContentPoster:
             messagebox.showerror("Images",f"Select up to {MAX_IMAGES-len(self.photos)} more images.")
             return
         try:
-            new = [[Path(name),"",self.ImageTk.PhotoImage(prepare_image(Path(name),(76,56)),master=self.root)]
+            new = [[Path(name),"",preview_photo(prepare_image(Path(name),(76,56)),self.root)]
                    for name in names]
         except Exception as exc:
             messagebox.showerror("Image unavailable",str(exc))

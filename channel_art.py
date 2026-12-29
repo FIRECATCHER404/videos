@@ -9,7 +9,11 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from urllib.parse import quote
 
-from PIL import Image, ImageDraw, ImageOps, ImageTk
+from typing import TYPE_CHECKING
+from picture_tools import picture_problem, preview_photo
+
+if TYPE_CHECKING:
+    from PIL import Image
 
 from build_site import ROOT, build
 from mytube_config import CHANNEL
@@ -26,11 +30,11 @@ FIELDS = {
 }
 PREFIX = "data:image/webp;base64,"
 DEFAULTS = {"banner": "banner.png", "avatar": "channel.png"}
-IMAGE_ERRORS = (OSError, ValueError, Image.DecompressionBombError)
 
 
 def encode_picture(path: Path, field: str) -> dict:
     """Save only resized pixels, never the local filename or original metadata."""
+    from PIL import Image, ImageOps
     with Image.open(path, formats=("PNG", "JPEG", "WEBP", "GIF", "BMP")) as original:
         if original.width * original.height > 50_000_000:
             raise ValueError("Choose an image smaller than 50 megapixels.")
@@ -48,7 +52,8 @@ def encode_picture(path: Path, field: str) -> dict:
     return {"src": PREFIX + base64.b64encode(stream.getvalue()).decode("ascii"), "x": 50, "y": 50}
 
 
-def decode_picture(picture: dict) -> Image.Image:
+def decode_picture(picture: dict) -> "Image.Image":
+    from PIL import Image
     value = picture.get("src", "")
     if not isinstance(value, str) or not value.startswith(PREFIX):
         raise ValueError("The channel picture has an invalid format.")
@@ -120,6 +125,9 @@ def publish(token, images, changed):
 
 class PictureEditor:
     def __init__(self, parent=None, token=""):
+        problem = picture_problem()
+        if problem:
+            raise ValueError(problem)
         self.root = tk.Toplevel(parent) if parent else tk.Tk()
         self.root.title("MyTube  /  Channel pictures")
         if parent:
@@ -192,6 +200,7 @@ class PictureEditor:
                         "Choose a PNG, JPEG, WebP, BMP or GIF. Animated images use the first frame.")
 
     def select(self, _event=None):
+        from PIL import Image
         self.field = list(FIELDS)[self.tabs.index("current")]
         self.choose_btn.configure(text={"avatar":"Choose profile picture...", "banner":"Choose banner..."}.get(
             self.field,"Choose background..."))
@@ -216,6 +225,7 @@ class PictureEditor:
             slider.configure(state="normal" if self.field in self.images and not self.busy else "disabled")
 
     def preview_art(self, key, size):
+        from PIL import Image, ImageDraw, ImageOps
         pic = self.images.get(key)
         x = pic["x"] if pic else 50
         y = pic["y"] if pic else 46 if key=="banner" else 50
@@ -243,7 +253,7 @@ class PictureEditor:
             bg.paste(Image.alpha_composite(bg,crop),mask=mask)
         else:
             bg.alpha_composite(crop)
-        photo = ImageTk.PhotoImage(bg,master=self.root)
+        photo = preview_photo(bg,self.root)
         self.previews[key] = (stamp,pic,photo)
         return photo
 
@@ -297,13 +307,14 @@ class PictureEditor:
         self.update_status()
 
     def choose(self):
+        from PIL import Image
         path = filedialog.askopenfilename(parent=self.root,title=FIELDS[self.field],
                 filetypes=[("Pictures","*.png *.jpg *.jpeg *.bmp *.gif *.webp"),("All files","*.*")])
         if not path:
             return
         try:
             self.images[self.field] = encode_picture(Path(path),self.field)
-        except IMAGE_ERRORS as error:
+        except (OSError, ValueError, Image.DecompressionBombError) as error:
             messagebox.showerror("Couldn’t load picture",str(error),parent=self.root)
             return
         self.changed(self.field)
@@ -386,5 +397,14 @@ class PictureEditor:
             self.root.destroy()
 
 
+def main():
+    try:
+        editor = PictureEditor()
+    except (ValueError, OSError) as exc:
+        messagebox.showerror("MyTube Pictures", str(exc))
+        return
+    editor.root.mainloop()
+
+
 if __name__=="__main__":
-    PictureEditor().root.mainloop()
+    main()

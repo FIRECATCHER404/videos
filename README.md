@@ -26,6 +26,20 @@ One public GitHub repository holds your player, profile, pictures, release asset
 
 Run `python mytube_config.py` to print the saved channel URL, Pages settings, Nexus listing check and commands. It makes no changes.
 
+### Picture tools on Linux
+
+If an older copy keeps asking you to install Pillow even though pip reports it is installed, follow the first two upgrade steps above. You can open **Profile picture and banner** or **Create post** immediately after importing. You only need to republish the website if you want to update the player. Previews use Tk's built-in PNG support and work without `PIL.ImageTk`.
+
+Run `python3 picture_tools.py` to check which Python and Pillow the app uses. Pictures require Tk 8.6 or newer and Pillow with PNG and WebP support. Text posts work without Pillow. If the check reports a missing component and your Python installation includes Tk, you can install Pillow in a local virtual environment. Run these commands from the extracted folder.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install Pillow
+.venv/bin/python setup_channel.py
+```
+
+Keep using the last command to start Studio with that environment.
+
 ### Listing your channel
 
 Select **List my public channel on The MyTube Nexus** and publish. This sets the `mytube-channel` topic and your listing preference in `mytube.json`. Choose **Check Nexus** to verify your profile directly. You can also paste the GitHub repository URL into [Nexus search](https://tmt-nexus.github.io/) and press Enter.
