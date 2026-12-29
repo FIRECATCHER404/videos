@@ -28,7 +28,9 @@ function read(key, fallback) {
 }
 function save(key, value) {
   try { localStorage.setItem(storagePrefix + key, JSON.stringify(value)) }
-  catch { toast("Browser storage is unavailable. Changes won’t be saved.") }
+  catch {
+    if (!document.body.classList.contains("embedded")) toast("Browser storage is unavailable. Changes won’t be saved.");
+  }
 }
 function relativeDate(value) {
   const seconds = (Date.now() - Date.parse(value))/1000;
@@ -234,7 +236,7 @@ function openShare(item) {
     url.searchParams.set("embed","1");
     if ($("#startAt").checked) url.searchParams.set("t",currentTime);
     const ratio = item.type==="short" ? "9/16" : "16/9";
-    const markup = `<iframe src="${h(url.href)}" title="${h(item.title)}" style="width:100%;aspect-ratio:${ratio};border:0" allow="fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+    const markup = `<iframe src="${h(url.href)}" title="${h(item.title)}" style="width:100%;aspect-ratio:${ratio};border:0" allow="picture-in-picture" allowfullscreen></iframe>`;
     try { await copyText(markup); dialog.close(); toast("Embed code copied") }
     catch { $("#link").value = markup; $("#link").select() }
   };

@@ -96,7 +96,9 @@ const activity = (() => {
 
   function ready() {
     initialized = true;
-    if (hosted && window!==parent) parent.postMessage({kind:"mytube:ready",slug},nexus);
+    if (hosted && window!==parent && !document.body.classList.contains("embedded")) {
+      parent.postMessage({kind:"mytube:ready",slug},nexus);
+    }
     send(undefined,true);
   }
   return {

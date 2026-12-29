@@ -139,6 +139,14 @@ def run(browser, html, media):
     click("#closeShare")
     go("?short=reel&embed=1")
     assert not page.locator("header").is_visible()
+    assert not page.locator("#autoplay,#next").count()
+    page.evaluate("""() => {
+        Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}});
+        save('history',{});
+        document.querySelector('video').dispatchEvent(new Event('ended'));
+    }""")
+    assert not page.locator("#toast").is_visible()
+    assert page.url.endswith("?short=reel&embed=1")
     box = page.locator(".stage").bounding_box()
     assert box["width"]==1280 and box["height"]==850,box
     go("")

@@ -32,7 +32,8 @@ function watch(item, playOnOpen) {
   const index = list.findIndex(i=>i.id===item.id);
   const upcoming = index < 0 ? list : list.slice(index+1);
   const listMode = !!playlist || requested === "all";
-  const recommendations = listMode ? upcoming : upcoming.concat(list.slice(0,Math.max(0,index)));
+  const recommendations = document.body.classList.contains("embedded") ? [] :
+    listMode ? upcoming : upcoming.concat(list.slice(0,Math.max(0,index)));
   const next = recommendations[0];
   const autoKey = listMode ? "autoplayList" : "autoplay";
   const chapters = item.chapters.map(c=>`<button data-seek="${c.start}"><span>${formatTime(c.start)}</span> ${h(c.title)}</button>`).join("");
