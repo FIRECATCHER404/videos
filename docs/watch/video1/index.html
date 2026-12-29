@@ -11,7 +11,7 @@
   <meta property="og:title" content="Video 1">
   <meta property="og:description" content="So this is just a regular video, except i ran it through this cool video editing app i vibe-coded and applied a few effects, i was going for it to look like Minecraft 3D, and i think it went well.">
   <meta property="og:url" content="https://firecatcher404.github.io/videos/watch/video1/">
-  <meta property="og:image" content="https://firecatcher404.github.io/videos/preview.svg">
+  <meta property="og:image" content="https://firecatcher404.github.io/videos/watch/video1/preview.jpg">
   <meta property="og:video" content="https://firecatcher404.github.io/videos/media/video1.mp4">
   <meta property="og:video:secure_url" content="https://firecatcher404.github.io/videos/media/video1.mp4">
   <meta property="og:video:type" content="video/mp4">
@@ -20,7 +20,7 @@
   <meta name="twitter:card" content="player">
   <meta name="twitter:title" content="Video 1">
   <meta name="twitter:description" content="So this is just a regular video, except i ran it through this cool video editing app i vibe-coded and applied a few effects, i was going for it to look like Minecraft 3D, and i think it went well.">
-  <meta name="twitter:image" content="https://firecatcher404.github.io/videos/preview.svg">
+  <meta name="twitter:image" content="https://firecatcher404.github.io/videos/watch/video1/preview.jpg">
   <meta name="twitter:player" content="https://firecatcher404.github.io/videos/embed/video1/">
   <meta name="twitter:player:width" content="1280">
   <meta name="twitter:player:height" content="720">
@@ -76,20 +76,18 @@
 <script src="/analytics.js"></script>
 </head>
 <body>
-  <video controls playsinline poster="https://firecatcher404.github.io/videos/preview.svg">
+  <video controls playsinline poster="https://firecatcher404.github.io/videos/watch/video1/preview.jpg">
     <source src="https://firecatcher404.github.io/videos/media/video1.mp4" type="video/mp4">
   </video>
   <h1>Video 1</h1>
   <p>So this is just a regular video, except i ran it through this cool video editing app i vibe-coded and applied a few effects, i was going for it to look like Minecraft 3D, and i think it went well.</p>
   <p>Uploaded Apr 29, 2026</p>
   <div class="actions">
-    <a href="https://firecatcher404.github.io/videos/?video=video1">Open in MyTube</a>
+    <a id="watch" href="https://firecatcher404.github.io/videos/?video=video1">Open in MyTube</a>
     <a href="https://firecatcher404.github.io/videos/media/video1.mp4">Direct Video</a>
   </div>
   <script>
-    window.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") window.location.href = "https://firecatcher404.github.io/videos/?video=video1";
-    });
+    if (window.top===window) location.replace(document.getElementById("watch").href);
   </script>
 </body>
 </html>

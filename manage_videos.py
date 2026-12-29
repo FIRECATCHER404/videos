@@ -273,6 +273,10 @@ def publish_updated_pages(video: VideoRecord, owner: str, repo: str, token: str,
     release["name"] = release_name_for(title, first.segment_index, first.segment_count)
     share_path = f"docs/watch/{video.video_id}/index.html"
     embed_path = f"docs/embed/{video.video_id}/index.html"
+    preview = f"watch/{video.video_id}/preview.jpg"
+    thumbnail = first.thumbnail_asset
+    if get_github_file_sha(PAGES_OWNER, PAGES_REPO, "docs/"+preview, token, branch):
+        thumbnail = {"browser_download_url":page_url(preview)}
     log(f"Updating share card page: {page_url(f'watch/{video.video_id}/')}")
     put_github_file(
         PAGES_OWNER,
@@ -280,7 +284,7 @@ def publish_updated_pages(video: VideoRecord, owner: str, repo: str, token: str,
         share_path,
         token,
         branch,
-        generate_share_page(form, release, first.video_asset, first.thumbnail_asset, card_video_url),
+        generate_share_page(form, release, first.video_asset, thumbnail, card_video_url),
         f"Update share page for {video.video_id}",
     )
     put_github_file(
@@ -315,6 +319,7 @@ def delete_video(owner: str, repo: str, token: str, video: VideoRecord, delete_p
         branch = get_default_branch(PAGES_OWNER, PAGES_REPO, token)
         message = f"Delete generated pages for {video.video_id}"
         delete_github_file(PAGES_OWNER, PAGES_REPO, f"docs/watch/{video.video_id}/index.html", token, branch, message, log)
+        delete_github_file(PAGES_OWNER, PAGES_REPO, f"docs/watch/{video.video_id}/preview.jpg", token, branch, message, log)
         delete_github_file(PAGES_OWNER, PAGES_REPO, f"docs/embed/{video.video_id}/index.html", token, branch, message, log)
         delete_github_file(PAGES_OWNER, PAGES_REPO, f"docs/media/{video.video_id}.mp4", token, branch, message, log)
 
@@ -598,7 +603,10 @@ class MyTubeManager:
         if not video:
             return
         self.root.clipboard_clear()
-        self.root.clipboard_append(CHANNEL["site"] + f"?video={urllib.parse.quote(video.video_id, safe='')}")
+        kind = video.first_part.metadata.get("type","video")
+        direct = CHANNEL["site"]+f"?{kind}={urllib.parse.quote(video.video_id,safe='')}"
+        self.root.clipboard_append(page_url(f"watch/{video.video_id}/") if kind in {"video","short"} and
+                                   not video.first_part.metadata.get("scheduledAt") else direct)
         self.set_status("Watch URL copied to clipboard.")
 
     def run(self) -> None:

@@ -9,6 +9,7 @@ from fractions import Fraction
 from functools import lru_cache
 from transfer import Transfer, Cancelled, run_media
 import html
+import io
 import json
 import mimetypes
 import os
@@ -918,6 +919,16 @@ def format_share_date(release: dict) -> str:
 
 
 def generate_share_page(form: UploadForm, release: dict, video_asset: dict, thumbnail_asset: dict | None, card_video_url: str) -> str:
+    width,height = (720,1280) if form.content_type=="short" else (1280,720)
+    if form.video_path.is_file() and shutil.which("ffprobe"):
+        try:
+            info = probe_video(form.video_path)
+            width,height = int(info["width"]),int(info["height"])
+            if height>720 or width>1280:
+                scale = min(1280/width,720/height)
+                width,height = max(2,round(width*scale/2)*2), max(2,round(height*scale/2)*2)
+        except (GitHubError,KeyError,ValueError,TypeError,OSError):
+            pass
     title = html.escape(form.title, quote=True)
     description = html.escape(form.description or f"Watch {form.title} from {CHANNEL['name']}.", quote=True)
     body_description = html.escape(form.description or "No description.", quote=False)
@@ -950,15 +961,15 @@ def generate_share_page(form: UploadForm, release: dict, video_asset: dict, thum
   <meta property="og:video" content="{video_url}">
   <meta property="og:video:secure_url" content="{video_url}">
   <meta property="og:video:type" content="video/mp4">
-  <meta property="og:video:width" content="1280">
-  <meta property="og:video:height" content="720">
+  <meta property="og:video:width" content="{width}">
+  <meta property="og:video:height" content="{height}">
   <meta name="twitter:card" content="player">
   <meta name="twitter:title" content="{title}">
   <meta name="twitter:description" content="{description}">
   <meta name="twitter:image" content="{image_url}">
   <meta name="twitter:player" content="{embed_url}">
-  <meta name="twitter:player:width" content="1280">
-  <meta name="twitter:player:height" content="720">
+  <meta name="twitter:player:width" content="{width}">
+  <meta name="twitter:player:height" content="{height}">
   <style>
     :root {{
       color-scheme: dark;
@@ -1017,13 +1028,11 @@ def generate_share_page(form: UploadForm, release: dict, video_asset: dict, thum
   <p>{body_description}</p>
   <p>Uploaded {uploaded}</p>
   <div class="actions">
-    <a href="{app_url}">Open in MyTube</a>
+    <a id="watch" href="{app_url}">Open in MyTube</a>
     <a href="{video_url}">Direct Video</a>
   </div>
   <script>
-    window.addEventListener("keydown", (event) => {{
-      if (event.key === "Enter") window.location.href = "{app_url}";
-    }});
+    if (window.top===window) location.replace(document.getElementById("watch").href);
   </script>
 </body>
 </html>
@@ -1044,6 +1053,19 @@ def publish_share_pages(
     card_video_url = card_video_url or publish_discord_video_copy(form, branch, log) or release_video_url
     share_path = f"docs/watch/{form.video_id}/index.html"
     embed_path = f"docs/embed/{form.video_id}/index.html"
+    if form.thumbnail_path and form.thumbnail_path.is_file():
+        try:
+            from PIL import Image, ImageOps
+            with Image.open(form.thumbnail_path) as original:
+                img = ImageOps.exif_transpose(original)
+                img.thumbnail((1280,1280),Image.Resampling.LANCZOS)
+                preview = io.BytesIO()
+                img.convert("RGB").save(preview,format="JPEG",quality=87)
+            put_github_file_bytes(PAGES_OWNER,PAGES_REPO,f"docs/watch/{form.video_id}/preview.jpg",
+                                  form.token,branch,preview.getvalue(),f"Add preview for {form.video_id}")
+            thumbnail_asset = {"browser_download_url":page_url(f"watch/{form.video_id}/preview.jpg")}
+        except (ImportError,GitHubError,OSError,ValueError) as error:
+            log(f"Using the original thumbnail for sharing. {error}")
     message = f"Add share page for {form.video_id}"
     log(f"Publishing share card page: {page_url(f'watch/{form.video_id}/')}")
     put_github_file(
@@ -1264,6 +1286,7 @@ def publish_extras(uploaded, previews, log):
             except (GitHubError, OSError) as error:
                 log(f"Warning: browser copy was not published: {error}")
         publish_share_pages(first, release, asset, thumbnail, log, branch, card_url)
+        log("Discord share link (after Pages deploys) "+page_url(f"watch/{first.video_id}/"))
     except (GitHubError, OSError) as error:
         log(f"Warning: upload succeeded but share pages were not published: {error}")
 
@@ -1494,7 +1517,7 @@ class MyTubeUploader:
         row.grid(row=1, column=0, sticky="ew", pady=(10, 0))
         self.remove_button = ttk.Button(row, text="Remove", command=self.remove_job)
         self.remove_button.pack(side="left")
-        ttk.Button(row, text="Copy watch link", command=self.copy_link).pack(side="right")
+        ttk.Button(row, text="Copy share link", command=self.copy_link).pack(side="right")
         self.tabs = ttk.Notebook(main)
         self.tabs.grid(row=0, column=1, sticky="nsew")
         self.edit_tabs = []
@@ -1688,8 +1711,9 @@ class MyTubeUploader:
         data = self.jobs[key]
         video_id = automatic_video_id(data["video_id"],data["title"])
         self.root.clipboard_clear()
-        self.root.clipboard_append(CHANNEL["site"] + f"?{data['content_type']}={video_id}")
-        self.status.set("Watch link copied. It works once published.")
+        self.root.clipboard_append(CHANNEL["site"] + f"?{data['content_type']}={video_id}" if self.scheduled_mode
+                                   else page_url(f"watch/{video_id}/"))
+        self.status.set("Link copied. The share preview is ready after GitHub Pages deploys.")
 
     def choose_video(self):
         paths = filedialog.askopenfilenames(title="Add videos", filetypes=[

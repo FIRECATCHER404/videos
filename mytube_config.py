@@ -63,3 +63,28 @@ def check_target(owner, repo):
         raise ValueError("Run setup_channel.py to connect your channel repository first.")
     if (owner.lower(),repo.lower()) != (CHANNEL["owner"].lower(),CHANNEL["repo"].lower()):
         raise ValueError("Run setup_channel.py to switch the website and uploader together.")
+
+
+def nexus_url(profile):
+    return "https://tmt-nexus.github.io/?channel="+profile["owner"]+"/"+profile["repo"]
+
+
+def settings_url(profile):
+    return "https://github.com/"+profile["owner"]+"/"+profile["repo"]+"/settings/pages"
+
+
+def describe(profile):
+    if not profile["owner"]:
+        return "No channel is connected. Run python setup_channel.py and choose Publish to GitHub."
+    return "\n".join([
+        profile["title"], "Channel URL  "+profile["site"],
+        "Pages settings  "+settings_url(profile),
+        ("Nexus listing check  "+nexus_url(profile)) if profile["listed"] else "Nexus listing disabled. Enable it in Channel setup and publish.",
+        "Upload a video  python post_video.py", "Upload a Short  python post_short.py",
+        "Create a post  python post_post.py",
+        "This command only shows saved settings. Run python setup_channel.py to edit or publish them."
+    ])
+
+
+if __name__=="__main__":
+    print(describe(CHANNEL))

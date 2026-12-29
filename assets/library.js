@@ -284,6 +284,7 @@ function pickAssets(assets) {
   return {
     video: videos[0] || null,
     thumbnail: thumbnails[0] || null,
+    pictures: thumbnails,
     captions
   };
 }
@@ -362,6 +363,12 @@ function releaseToContentPart(release) {
     originalUrl: releaseVideoUrl,
     videoName: assets.video ? assets.video.name : "",
     videoSize: assets.video ? assets.video.size : 0,
+    images: type==="post" ? (Array.isArray(metadata.images) ? metadata.images :
+      assets.pictures.map(image=>({assetName:image.name}))).slice(0,6).flatMap(pic=>{
+        const url = assets.pictures.find(asset=>asset.name===pic?.assetName)?.browser_download_url;
+        if (typeof url!=="string" || !/^https:\/\//i.test(url)) return [];
+        return [{url,alt:typeof pic?.alt==="string" ? pic.alt.slice(0,300) : ""}];
+      }) : [],
     frame: assets.thumbnail ? "" : legacy,
     thumbnailUrl: assets.thumbnail ? assets.thumbnail.browser_download_url : poster,
     captions: captionsForAssets(metadata, assets),

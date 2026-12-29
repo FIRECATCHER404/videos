@@ -9,18 +9,28 @@ One public GitHub repository holds your player, profile, pictures, release asset
 ## Start a channel
 
 1. Click **Create your channel** and make a **public** repository under your account. Choose a short name such as `cinema`. Download your new repository as a ZIP and extract it, or clone it.
-2. Install Python 3.10 or later with Tk, FFmpeg and FFprobe. Sign in with `gh auth login` or use the GitHub token field. Open a terminal in your extracted channel folder and run
+2. Install Python 3.10 or later with Tk. Install FFmpeg and FFprobe for video uploads. Sign in with `gh auth login` or use the GitHub token field. With a ZIP and a token you can skip installing Git. Run these commands in the extracted folder. On Windows, double-click **MyTube Studio.pyw** to open setup again.
    ```powershell
    python -m pip install Pillow
    python setup_channel.py
    ```
 3. Enter the GitHub owner and repository name, your name and a bio. MyTube automatically names the channel after you. Entering **Sam** gives you **Sam's MyTube**. Pick an accent color, theme and video layout. Leave the website blank to use GitHub Pages. **Preview** opens a local build. **Save locally** configures your tools without publishing.
-4. Choose **Publish to GitHub**. The tool checks that you administer a MyTube template copy, updates the player and profile, enables Issues and serves `/docs` from the default branch. Your address will normally be `https://yourname.github.io/cinema/`. Allow time for deployment. Restart any open tools after setup.
-5. Run `python upload_videos.py` to add your videos. Open **Channel pictures** to change the art. For the embedded comment editor, install [Utterances](https://github.com/apps/utterances) on your channel repository.
+4. Choose **Publish to GitHub**. Setup updates the player and profile, enables Issues and requests GitHub Pages. Watch the status line for your address. Use **Open channel** or **Copy URL**. If the site stays offline, open **Pages settings**, choose **Deploy from a branch**, select the default branch and `/docs`, then save. Allow time for deployment.
+5. Choose **Upload video**, **Upload Short**, **Create post** or **Profile picture and banner** right in setup. For the embedded comment editor, install [Utterances](https://github.com/apps/utterances) on your channel repository.
+
+### Upgrade an existing channel
+
+1. [Download the latest MyTube ZIP](https://github.com/FIRECATCHER404/MyTube/archive/refs/heads/main.zip) and extract it into a **new folder**. Keep your old folder for your original settings, local artwork and any source edits.
+2. Open **MyTube Studio.pyw** or run `python setup_channel.py` in the new folder. Choose **Import channel** and select the top-level `mytube.json` in your previous folder. This also imports the adjacent `custom.css`. If you lost the folder, download and extract your own channel repository first.
+3. Check your repository and name, then choose **Publish to GitHub**. Your existing releases, comments and published artwork stay in place. Keep using the new folder for uploads. Publishing updates the built website and settings. It leaves your repository's Python tools and custom source edits in place. Reapply any changes to the player source in the new folder before publishing.
+
+Run `python mytube_config.py` to print the saved channel URL, Pages settings, Nexus listing check and commands. It makes no changes.
 
 ### Listing your channel
 
-Select **List my public channel on The MyTube Nexus** during setup and publish. This sets the `mytube-channel` topic and your listing preference in `mytube.json`. The [directory](https://github.com/tmt-nexus/tmt-nexus.github.io) checks GitHub twice an hour. Indexing and caches can delay changes. Uncheck and republish to leave. Nexus verifies each channel profile against its repository and links to the creator’s chosen HTTPS website. It shows channels only. Saved channels stay in your browser.
+Select **List my public channel on The MyTube Nexus** and publish. This sets the `mytube-channel` topic and your listing preference in `mytube.json`. Choose **Check Nexus** to verify your profile directly. You can also paste the GitHub repository URL into [Nexus search](https://tmt-nexus.github.io/) and press Enter.
+
+Nexus checks GitHub when you visit or refresh. A scheduled directory update runs every 15 minutes as a backup. GitHub indexing, rate limits and caching can delay discovery. Uncheck the option and republish to leave. Saved channels stay in your browser.
 
 ### Your own website
 
@@ -64,7 +74,7 @@ Watch later and drafts stay separate for each creator. Your library stays in bro
 ## Watch
 
 - Search titles, descriptions, IDs and chapters. Sort by date or length. Play all follows the selected order. The three themes, Watch later, history, progress, likes and comment drafts are browser-local.
-- Click a card to play. Use **Share** for a normal link or a timestamp. The Discord option uses the generated share page. **Download original** links to the release asset, which may have been compressed to fit the size limit.
+- Click a card to play. **Share** defaults to a preview link such as `/watch/my-id/` when available. Use this for Discord and other chat apps. Old `?video=` and `?short=` links still open the player but can show the channel preview in chat. Select **Start at** to share a timestamp. **Copy embed code** gives you a player for another website. **Download original** links to the release asset, which may have been compressed to fit the size limit.
 - `/` focuses search. `K` or Space plays and pauses. `J` and `L` jump ten seconds. Arrow keys jump five seconds. `0` through `9` seek in tenths. `M` mutes, `C` toggles captions, `T` switches theater mode and `F` toggles fullscreen.
 - Public uploads appear in the catalog. Unlisted releases still work via `?video=my-id` or `?short=my-id`. **Unlisted content is public to anyone with the link or access to the repository.** Future and draft releases stay off the player.
 - GitHub results are cached for ten minutes. Use Refresh to fetch new releases immediately.
@@ -87,6 +97,12 @@ Two release assets can transfer at once while one browser copy is prepared. Comp
 Long videos split into 20-minute parts by default. A 59-minute upload plays as one video. Parts above the release size limit are compressed to temporary H.264 copies targeting about 1.85 GiB. Local originals stay untouched.
 
 Uploads use temporary drafts and check asset sizes before publishing. A failed or cancelled transfer attempts to remove only its staging drafts. Cancellation may wait on a network request. Final publication cannot be stopped mid-swap. **Replace existing ID** removes old releases and tags after staging. There is no atomic swap across multiple releases. If finalization fails, inspect the drafts and the activity log before retrying.
+
+## Posts with images
+
+Choose **Create post** in MyTube Studio or run `python post_post.py`. Choose **Add images…** to attach up to six pictures. Select a thumbnail to add alt text, move it or remove it. For a photo-only post you can leave the title and body blank. Choose **Publish post**. Open a post on the channel to enlarge a picture, use the arrows to browse and press Esc to close.
+
+JPEG, PNG, WebP, BMP and the first frame of a GIF are supported. The tool corrects orientation, removes file metadata and saves a WebP copy up to 2048 pixels on its longest side. The originals stay on your computer. Pictures are public release assets, including on unlisted posts.
 
 ## Comments
 

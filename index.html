@@ -66,11 +66,20 @@
     <noscript>Turn on JavaScript to browse MyTube.</noscript>
   </main>
   <div id="toast" role="status" hidden></div>
+  <dialog id="photoViewer" aria-label="Post pictures">
+    <div class="photo-frame">
+      <button data-dismiss class="round" aria-label="Close photos" data-icon="close"></button>
+      <img alt="">
+      <div class="row"><button data-step="-1" aria-label="Previous photo">&#8592;</button>
+        <p role="status"></p><button data-step="1" aria-label="Next photo">&#8594;</button></div>
+    </div>
+  </dialog>
   <dialog id="shareDialog" aria-labelledby="shareHeading">
     <div class="row"><h2 id="shareHeading">Share</h2><button class="round push" aria-label="Close" data-icon="close" id="closeShare"></button></div>
     <div class="row"><input aria-label="Share link" id="link" readonly><button class="primary" id="copy">Copy</button></div>
     <label id="startLabel"><input type="checkbox" id="startAt"> Start at <span></span></label>
     <label id="cardLabel"><input type="checkbox" id="shareCard"> Use share card for Discord</label>
+    <button id="copyEmbed" hidden>Copy embed code</button>
   </dialog>
 </body>
 </html>

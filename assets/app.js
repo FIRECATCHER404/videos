@@ -88,11 +88,47 @@ function thumb(item) {
     ${pct > 0 ? `<i style="width:${pct}%"></i>` : ""}
   </div>`;
 }
+function photoGrid(item,preview=false) {
+  if (!item.images?.length) return "";
+  const pictures = item.images.map((photo,index)=>{
+    const label = photo.alt || "Photo "+(index+1)+" of "+item.images.length;
+    const image = `<img loading="lazy" alt="${h(label)}" src="${h(photo.url)}">`;
+    return preview ? image : `<button data-photo="${index}" aria-label="Expand ${h(label)}">${image}</button>`;
+  });
+  return `<div class="photos count-${item.images.length}">${pictures.join("")}</div>`;
+}
+function viewPhoto(index) {
+  const photos = state.active?.images;
+  if (!photos?.[index]) return;
+  const dialog = $("#photoViewer");
+  const show = step=>{
+    index = (index+photos.length+step)%photos.length;
+    const photo = photos[index];
+    const image = dialog.querySelector("img");
+    image.src = photo.url;
+    image.alt = photo.alt || "Post photo "+(index+1);
+    dialog.querySelector("p").textContent = (index+1)+" / "+photos.length+(photo.alt?"  "+photo.alt:"");
+  };
+  for (const button of dialog.querySelectorAll("[data-step]")) {
+    button.hidden = photos.length===1;
+    button.onclick = ()=>show(Number(button.dataset.step));
+  }
+  dialog.onkeydown = event=>{
+    if (event.key==="ArrowRight" || event.key==="ArrowLeft") {
+      event.preventDefault();
+      show(event.key==="ArrowRight"?1:-1);
+    }
+  };
+  dialog.onclick = event=>{ if (event.target===dialog || event.target.closest("[data-dismiss]")) dialog.close() };
+  dialog.onclose = ()=>dialog.querySelector("img").removeAttribute("src");
+  show(0);
+  dialog.showModal();
+}
 function card(item,list = "") {
   const url = h(queueLink(item,list));
   if (item.type === "post") return `<a class="post-card" data-nav href="${url}">
     <div class="row">${channelAvatar()}<strong>${channel}</strong><span>${relativeDate(item.createdAt)}</span></div>
-    <h3>${h(item.title)}</h3><p>${h(item.description)}</p></a>`;
+    <h3>${h(item.title)}</h3><p>${h(item.description)}</p>${photoGrid(item,true)}</a>`;
   return `<article class="card ${item.type}">
     <a data-nav href="${url}">${thumb(item)}
       <div class="card-info"><h3>${h(item.title)}</h3>
@@ -178,7 +214,7 @@ function actions(item) {
 function detail(item) {
   const list = item.type === "playlist" ? playlistItems(item) : [];
   $("#content").innerHTML = `<div class="article"><h1>${h(item.title)}</h1>${actions(item)}
-    <div class="description"><strong>${formatDate(item.createdAt)}</strong><p>${h(item.description)}</p></div>
+    <div class="description"><strong>${formatDate(item.createdAt)}</strong><p>${h(item.description)}</p>${photoGrid(item)}</div>
     ${item.type === "playlist" ? (list.length ? playAll(list,item.id)+grid(list,item.id) : "<p>No public videos in this playlist.</p>") : ""}
     <section id="comments"></section></div>`;
 }
@@ -189,7 +225,19 @@ function openShare(item) {
   $("#startLabel").hidden = !canTime;
   $("#startLabel span").textContent = formatTime(currentTime);
   $("#cardLabel").hidden = !item || !playable(item) || !!item.scheduledAt;
-  $("#startAt").checked = $("#shareCard").checked = false;
+  $("#startAt").checked = false;
+  $("#shareCard").checked = !$("#cardLabel").hidden;
+  const embed = $("#copyEmbed");
+  embed.hidden = !item || !playable(item);
+  embed.onclick = async()=>{
+    const url = new URL(absoluteItemUrl(item));
+    url.searchParams.set("embed","1");
+    if ($("#startAt").checked) url.searchParams.set("t",currentTime);
+    const ratio = item.type==="short" ? "9/16" : "16/9";
+    const markup = `<iframe src="${h(url.href)}" title="${h(item.title)}" style="width:100%;aspect-ratio:${ratio};border:0" allow="fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+    try { await copyText(markup); dialog.close(); toast("Embed code copied") }
+    catch { $("#link").value = markup; $("#link").select() }
+  };
   dialog.onchange = event => {
     if (event?.target === $("#startAt")) $("#shareCard").checked = false;
     else $("#startAt").checked = false;
@@ -197,6 +245,17 @@ function openShare(item) {
       (item ? absoluteItemUrl(item) : MYTUBE_CONFIG.siteBaseUrl) + ($("#startAt").checked ? "&t="+currentTime : "");
   };
   dialog.onchange();
+  // Scheduled releases and old channels may not have a published static card.
+  if ($("#shareCard").checked) {
+    const url = $("#link").value;
+    fetch(url,{method:"HEAD",cache:"no-cache"}).then(r=>{
+      if (r.status===404 && dialog.open && $("#link").value===url) {
+        $("#shareCard").checked = false;
+        dialog.onchange();
+        toast("Share preview is not live yet. Using the channel link.");
+      }
+    }).catch(()=>{});
+  }
   $("#copy").onclick = async () => {
     try { await copyText($("#link").value); dialog.close(); toast("Link copied") }
     catch { $("#link").select() }
@@ -235,6 +294,7 @@ function showOptions(button,item) {
   menu.querySelector("button").focus({preventScroll:true});
 }
 function route(play = false) {
+  $("#photoViewer")?.close();
   player?.destroy();
   player = null;
   document.body.classList.remove("drawer","theater","searching");
@@ -247,6 +307,8 @@ function route(play = false) {
   state.active = id && state.items.find(i => i.id === id && !isFutureDate(i.scheduledAt));
   state.visible = state.items.filter(isVisibleItem);
   document.body.classList.toggle("detail",!!id);
+  const embedded = p.get("embed")==="1" && !!state.active && playable(state.active);
+  document.body.classList.toggle("embedded",embedded);
   drawRail();
   if (!id) library();
   else if (state.active) {
@@ -254,7 +316,7 @@ function route(play = false) {
     applyItemMeta(item);
     if (playable(item)) player = watch(item, play === true);
     else detail(item);
-    renderComments(item);
+    if (!embedded) renderComments(item);
   } else $("#content").innerHTML = '<div class="empty">This item is unavailable.</div>';
 }
 function navigate(url, play = false) {
@@ -295,6 +357,7 @@ document.addEventListener("click",event => {
   const button = target.closest("button");
   if (!button) return;
   const d = button.dataset;
+  if ("photo" in d) viewPhoto(Number(d.photo));
   if ("more" in d) showOptions(button,byId(d.more));
   if ("like" in d) toggleList(byId(d.like),true);
   if ("save" in d) toggleList(byId(d.save),false);

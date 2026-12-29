@@ -11,7 +11,7 @@
   <meta property="og:title" content="test">
   <meta property="og:description" content="test">
   <meta property="og:url" content="https://firecatcher404.github.io/videos/watch/2026-04-28-12-00-11/">
-  <meta property="og:image" content="https://firecatcher404.github.io/videos/preview.svg">
+  <meta property="og:image" content="https://firecatcher404.github.io/videos/watch/2026-04-28-12-00-11/preview.jpg">
   <meta property="og:video" content="https://firecatcher404.github.io/videos/media/2026-04-28-12-00-11.mp4">
   <meta property="og:video:secure_url" content="https://firecatcher404.github.io/videos/media/2026-04-28-12-00-11.mp4">
   <meta property="og:video:type" content="video/mp4">
@@ -20,7 +20,7 @@
   <meta name="twitter:card" content="player">
   <meta name="twitter:title" content="test">
   <meta name="twitter:description" content="test">
-  <meta name="twitter:image" content="https://firecatcher404.github.io/videos/preview.svg">
+  <meta name="twitter:image" content="https://firecatcher404.github.io/videos/watch/2026-04-28-12-00-11/preview.jpg">
   <meta name="twitter:player" content="https://firecatcher404.github.io/videos/embed/2026-04-28-12-00-11/">
   <meta name="twitter:player:width" content="1280">
   <meta name="twitter:player:height" content="720">
@@ -76,20 +76,18 @@
 <script src="/analytics.js"></script>
 </head>
 <body>
-  <video controls playsinline poster="https://firecatcher404.github.io/videos/preview.svg">
+  <video controls playsinline poster="https://firecatcher404.github.io/videos/watch/2026-04-28-12-00-11/preview.jpg">
     <source src="https://firecatcher404.github.io/videos/media/2026-04-28-12-00-11.mp4" type="video/mp4">
   </video>
   <h1>test</h1>
   <p>test</p>
   <p>Uploaded Apr 28, 2026</p>
   <div class="actions">
-    <a href="https://firecatcher404.github.io/videos/?video=2026-04-28-12-00-11">Open in MyTube</a>
+    <a id="watch" href="https://firecatcher404.github.io/videos/?video=2026-04-28-12-00-11">Open in MyTube</a>
     <a href="https://firecatcher404.github.io/videos/media/2026-04-28-12-00-11.mp4">Direct Video</a>
   </div>
   <script>
-    window.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") window.location.href = "https://firecatcher404.github.io/videos/?video=2026-04-28-12-00-11";
-    });
+    if (window.top===window) location.replace(document.getElementById("watch").href);
   </script>
 </body>
 </html>

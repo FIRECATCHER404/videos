@@ -1,5 +1,6 @@
 """Use real HTTP transfers and ffmpeg without writing to GitHub."""
 import json
+import base64
 import shutil
 import tempfile
 import threading
@@ -122,7 +123,14 @@ class UploadTests(unittest.TestCase):
         self.assertEqual(parsed["description"],"a --> b")
         self.assertEqual(self.progress[-1][0], self.progress[-1][1])
         puts=[p for m,p,d in self.calls if m=="PUT"]
-        self.assertEqual(len(puts),3)
+        self.assertEqual(len(puts),4)
+        pages = {p.split("/docs/")[-1]:base64.b64decode(d["content"]) for m,p,d in self.calls if m=="PUT"}
+        self.assertTrue(pages["watch/sample/preview.jpg"].startswith(b"\xff\xd8"))
+        preview = pages["watch/sample/index.html"].decode()
+        self.assertIn('content="https://creator.github.io/videos/watch/sample/preview.jpg"',preview)
+        self.assertIn('property="og:video:width" content="320"',preview)
+        self.assertIn('property="og:video:height" content="180"',preview)
+        self.assertIn('id="watch"',preview)
         self.assertTrue(all(path.startswith("/repos/creator/videos/contents/docs/") for path in puts))
 
     def test_quick_mode_and_transient_error(self):

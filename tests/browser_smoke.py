@@ -27,6 +27,9 @@ def release(name, kind="video", visibility="public", part=0, **metadata):
     assets = []
     if kind in ("video","short"):
         assets.append(dict(name=name+".mp4", browser_download_url=BASE+name+str(part)+".mp4"))
+    if kind=="post":
+        info["images"]=[dict(assetName=name+".webp",alt=name) for name in ["two","one"]]
+        assets=[dict(name=name+".webp", browser_download_url=BASE+name+".webp") for name in ["one","two"]]
     if part:
         info.update(segmentStart=(part-1)*3, chapters=[dict(start=4,title="Crossing")])
     if part == 1:
@@ -64,6 +67,10 @@ def run(browser, html, media):
             route.fulfill(path=ROOT/url[len(BASE):])
         elif url == BASE+"channel-art.json":
             route.fulfill(json={"version":1,"images":{}})
+        elif url in [BASE+"one.webp",BASE+"two.webp"]:
+            route.fulfill(content_type="image/webp",body=stream.getvalue())
+        elif url.startswith(PROFILE["pages"]+"watch/"):
+            route.fulfill(status=200,body="")
         elif url == API+"releases":
             route.fulfill(json=catalog)
         elif url == API+"issues":
@@ -83,6 +90,8 @@ def run(browser, html, media):
         page.wait_for_selector("#content > *")
     def click(selector):
         page.locator(selector).first.click()
+    stream = BytesIO()
+    Image.new("RGB",(180,90),"#0077bb").save(stream,format="WEBP")
     go("")
     page.wait_for_load_state("networkidle")
     assert page.title()==page.locator(".channel h1").inner_text()=="Creator's MyTube"
@@ -113,6 +122,26 @@ def run(browser, html, media):
     assert page.locator(".card").count()==3  # 2 videos and one playlist
     assert page.locator(".post-card").count()==1
     assert "secret" not in page.locator("main").inner_text()
+    assert page.locator(".post-card .photos img").count()==2
+    assert page.locator(".post-card .photos img").first.get_attribute("alt")=="two"
+    click(".post-card")
+    page.locator("[data-photo]").first.tap()
+    page.wait_for_function("document.querySelector('#photoViewer img').naturalWidth===180")
+    assert "two" in page.locator("#photoViewer p").inner_text()
+    page.keyboard.press("ArrowRight")
+    assert "one" in page.locator("#photoViewer p").inner_text()
+    page.keyboard.press("Escape")
+    assert not page.locator("#photoViewer").is_visible()
+    go("?short=reel")
+    click("[data-share=reel]")
+    assert page.locator("#link").input_value().endswith("/watch/reel/")
+    assert page.locator("#copyEmbed").is_visible()
+    click("#closeShare")
+    go("?short=reel&embed=1")
+    assert not page.locator("header").is_visible()
+    box = page.locator(".stage").bounding_box()
+    assert box["width"]==1280 and box["height"]==850,box
+    go("")
     click("[data-more=film]")
     page.evaluate("window.dispatchEvent(new Event('scroll'))")
     assert page.locator("#options").is_visible()
