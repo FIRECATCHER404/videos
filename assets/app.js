@@ -1,7 +1,7 @@
 const $ = selector => document.querySelector(selector);
 const h = escapeHtml;
 const params = () => new URLSearchParams(location.search);
-const channel = h(SELFTUBE_CONFIG.channel);
+const channel = h(MYTUBE_CONFIG.channel);
 const labels = {home:"Home", videos:"Videos", shorts:"Shorts", playlists:"Playlists", posts:"Posts",
   history:"History", later:"Watch later", liked:"Liked videos"};
 const state = {items:[], visible:[], active:null, section:"home", loading:false};
@@ -10,7 +10,18 @@ const playable = item => item.type === "video" || item.type === "short";
 const byId = id => state.items.find(item => item.id === id);
 const sortedByDate = (a,b) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
 const pageLink = section => section === "home" ? location.pathname : "?section=" + section;
-const storagePrefix = `selftube:${SELFTUBE_CONFIG.commentsRepo}:`;
+const storagePrefix = `mytube:${MYTUBE_CONFIG.commentsRepo}:`;
+// Import this channel's existing watch positions and drafts on upgrade.
+if (profile.legacyReleases?.length) {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      const marker = ":" + MYTUBE_CONFIG.commentsRepo + ":";
+      if (!/^[a-z]+tube:/i.test(key) || !key.includes(marker) || key.startsWith(storagePrefix)) continue;
+      const next = storagePrefix + key.split(marker)[1];
+      if (localStorage.getItem(next) === null) localStorage.setItem(next,localStorage.getItem(key));
+    }
+  } catch {}
+}
 function read(key, fallback) {
   try { return JSON.parse(localStorage.getItem(storagePrefix + key)) ?? fallback }
   catch { return fallback }
@@ -52,7 +63,7 @@ function drawRail() {
     `${key === "history" ? "<hr><strong>You</strong>" : ""}
     <a data-nav href="${h(pageLink(key))}" ${state.section === key && !state.active ? 'aria-current="page"' : ""}>
       ${icon(key, key === "home" && state.section === key && !state.active)}${label}
-    </a>`).join("");
+    </a>`).join("") + `<hr><a href="https://firecatcher404.github.io/tmt_nexus.github.io/">${icon("grid")}MyTube Nexus</a>`;
 }
 function playlistItems(item) {
   return item.playlistItems.map(id => state.visible.find(x => x.id === id && playable(x))).filter(Boolean);
@@ -89,7 +100,7 @@ function card(item,list = "") {
   </article>`;
 }
 function grid(items, list = "") {
-  return `<div class="grid ${read("layout","grid") === "list" ? "rows" : ""}">${items.map(item => card(item,list)).join("")}</div>`;
+  return `<div class="grid ${read("layout",profile.layout) === "list" ? "rows" : ""}">${items.map(item => card(item,list)).join("")}</div>`;
 }
 function playAll(items, list) {
   const first = items.find(playable);
@@ -97,7 +108,7 @@ function playAll(items, list) {
 }
 function channelHeader(items) {
   return `<div class="banner"></div><div class="channel row">
-    ${channelAvatar()}<div><h1>${channel}</h1><span><strong>@${h(SELFTUBE_CONFIG.owner)}</strong> · ${items.length} video${items.length===1?"":"s"}</span></div>
+    ${channelAvatar()}<div><h1>${channel}</h1><span><strong>@${h(MYTUBE_CONFIG.owner)}</strong> · ${items.length} video${items.length===1?"":"s"}</span>${profile.description ? `<p class="bio">${h(profile.description)}</p>` : ""}</div>
     <div class="row push">${playAll(items,"all")}<button data-share="" aria-label="Share channel">${icon("share")}<span>Share</span></button></div>
   </div>`;
 }
@@ -129,7 +140,7 @@ function library() {
   else if (sort === "longest") items.sort((a,b)=> b.totalDuration-a.totalDuration);
   const sorts = {latest:"Latest",oldest:"Oldest"};
   if (items.some(playable)) sorts.longest = "Longest";
-  const layout = read("layout","grid");
+  const layout = read("layout",profile.layout);
   const empty = {history:"Videos you play will appear here.",later:"Use the menu on a video to save it here.",liked:"Videos you like will appear here."};
   const posts = state.visible.filter(x => x.type === "post");
   const shelves = home ? ["playlists","posts"].map(key => {
@@ -181,7 +192,7 @@ function openShare(item) {
     if (event?.target === $("#startAt")) $("#shareCard").checked = false;
     else $("#startAt").checked = false;
     $("#link").value = $("#shareCard").checked ? shareCardUrl(item.id) :
-      (item ? absoluteItemUrl(item) : SELFTUBE_CONFIG.siteBaseUrl) + ($("#startAt").checked ? "&t="+currentTime : "");
+      (item ? absoluteItemUrl(item) : MYTUBE_CONFIG.siteBaseUrl) + ($("#startAt").checked ? "&t="+currentTime : "");
   };
   dialog.onchange();
   $("#copy").onclick = async () => {
@@ -249,6 +260,10 @@ function navigate(url, play = false) {
   window.scrollTo(0,0);
 }
 async function load(forceRefresh = false) {
+  if (!profile.owner || !profile.repo) {
+    $("#status").textContent = "Run setup_channel.py to connect your MyTube repository.";
+    return;
+  }
   if (state.loading) return;
   state.loading = true;
   $("#refresh").disabled = true;

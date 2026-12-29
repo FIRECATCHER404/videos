@@ -49,6 +49,10 @@ class AssetHandler(BaseHTTPRequestHandler):
 @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "requires ffmpeg and ffprobe")
 class UploadTests(unittest.TestCase):
     def setUp(self):
+        settings = patch.multiple(uploader, PAGES_OWNER="creator", PAGES_REPO="videos",
+                                  PAGES_SITE_BASE="https://creator.github.io/videos/")
+        settings.start()
+        self.addCleanup(settings.stop)
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
@@ -107,7 +111,7 @@ class UploadTests(unittest.TestCase):
         vtt = self.root/"en.vtt"
         vtt.write_text("WEBVTT\n\n00:00.000 --> 00:02.000\nHi\n")
         release = self.upload(captions_path=vtt,description="a --> b")
-        self.assertEqual(release["tag_name"], "selftube/v1/sample/public")
+        self.assertEqual(release["tag_name"], "mytube/v1/sample/public")
         self.assertFalse(release["draft"])
         self.assertEqual(self.peak,2)
         self.assertEqual(self.content["sample.mp4"],self.form.video_path.read_bytes())
@@ -119,6 +123,7 @@ class UploadTests(unittest.TestCase):
         self.assertEqual(self.progress[-1][0], self.progress[-1][1])
         puts=[p for m,p,d in self.calls if m=="PUT"]
         self.assertEqual(len(puts),3)
+        self.assertTrue(all(path.startswith("/repos/creator/videos/contents/docs/") for path in puts))
 
     def test_quick_mode_and_transient_error(self):
         self.codes=[502,201]
@@ -157,7 +162,7 @@ class UploadTests(unittest.TestCase):
         with patch.object(uploader,"SEGMENT_SECONDS",1):
             release = self.upload(scheduled_at="2035-01-01T10:15:00Z", draft=True,content_type="short")
         self.assertTrue(release["draft"])
-        self.assertEqual(release["tag_name"],"selftube/v1/sample/public/part-001-of-003")
+        self.assertEqual(release["tag_name"],"mytube/v1/sample/public/part-001-of-003")
         self.assertEqual(len([m for m,p,d in self.calls if m=="PATCH"]),3)
         self.assertFalse(any(m=="PUT" or p.endswith("/issues") for m,p,d in self.calls))
         self.assertEqual(len(self.requests),4)

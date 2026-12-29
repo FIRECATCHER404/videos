@@ -22,7 +22,7 @@ from upload_videos import (
     normalize_video_id,
     parse_tag,
     request_json,
-    save_config,
+    check_target,
 )
 
 
@@ -61,13 +61,13 @@ def content_metadata(form: ContentForm) -> str:
     if form.content_type == "playlist":
         metadata["items"] = form.playlist_items
     compact = json.dumps(metadata, ensure_ascii=True, separators=(",", ":")).replace(">", "\\u003e")
-    return f"<!-- selftube:{compact} -->\n\n{form.body.strip()}"
+    return f"<!-- mytube:{compact} -->\n\n{form.body.strip()}"
 
 
 def find_existing(owner: str, repo: str, token: str, content_id: str) -> list[dict]:
     matches: list[dict] = []
     for release in get_releases(owner, repo, token):
-        parsed = parse_tag(str(release.get("tag_name") or ""))
+        parsed = parse_tag(str(release.get("tag_name") or ""), release.get("id"))
         if parsed and parsed["id"] == content_id:
             matches.append(release)
     return matches
@@ -123,7 +123,7 @@ class ContentPoster:
         self.content_type = content_type
         config = load_config()
         self.root = Tk()
-        self.root.title(f"SelfTube {content_type.title()} Poster")
+        self.root.title(f"MyTube {content_type.title()} Poster")
         self.root.minsize(680, 560)
 
         self.owner = StringVar(value=config.get("owner", DEFAULT_OWNER))
@@ -203,6 +203,7 @@ class ContentPoster:
     def read_form(self) -> ContentForm:
         owner = self.owner.get().strip()
         repo = self.repo.get().strip()
+        check_target(owner, repo)
         token = self.token.get().strip()
         title = self.title.get().strip()
         body = self.body.get("1.0", "end").strip()
@@ -224,9 +225,8 @@ class ContentPoster:
         try:
             form = self.read_form()
         except ValueError as error:
-            messagebox.showerror(f"SelfTube {self.content_type.title()} Poster", str(error))
+            messagebox.showerror(f"MyTube {self.content_type.title()} Poster", str(error))
             return
-        save_config(form.owner, form.repo)
         self.post_button.configure(state="disabled")
         self.append_log("Starting post.")
         threading.Thread(target=self.post_worker, args=(form,), daemon=True).start()
@@ -235,11 +235,11 @@ class ContentPoster:
         try:
             release = create_content_release(form, self.log)
             url = release.get("html_url", "release created")
-            self.root.after(0, lambda: messagebox.showinfo(f"SelfTube {form.content_type.title()} Poster", f"Posted:\n{url}"))
+            self.root.after(0, lambda: messagebox.showinfo(f"MyTube {form.content_type.title()} Poster", f"Posted:\n{url}"))
         except Exception as error:
             message = str(error)
             self.log(f"Error: {message}")
-            self.root.after(0, lambda: messagebox.showerror(f"SelfTube {form.content_type.title()} Poster", message))
+            self.root.after(0, lambda: messagebox.showerror(f"MyTube {form.content_type.title()} Poster", message))
         finally:
             self.root.after(0, lambda: self.post_button.configure(state="normal"))
 

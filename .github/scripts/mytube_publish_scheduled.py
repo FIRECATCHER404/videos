@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 
 
-TAG_PREFIX = "selftube/v1/"
+TAG_PREFIX = "mytube/v1/"
 
 
 def request_json(method: str, path: str, token: str, data: dict | None = None):
@@ -17,7 +17,7 @@ def request_json(method: str, path: str, token: str, data: dict | None = None):
         "Accept": "application/vnd.github+json",
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
-        "User-Agent": "SelfTube-Scheduled-Publish",
+        "User-Agent": "MyTube-Scheduled-Publish",
         "X-GitHub-Api-Version": "2022-11-28",
     }
     request = urllib.request.Request(f"https://api.github.com{path}", data=body, headers=headers, method=method)
@@ -35,7 +35,7 @@ def request_json(method: str, path: str, token: str, data: dict | None = None):
 def parse_metadata(body: str | None) -> dict:
     if not body:
         return {}
-    match = re.search(r"<!--\s*selftube:([\s\S]*?)\s*-->", body)
+    match = re.search(r"<!--\s*mytube:([\s\S]*?)\s*-->", body)
     if not match:
         return {}
     try:

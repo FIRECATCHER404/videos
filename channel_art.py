@@ -1,4 +1,4 @@
-"""SelfTube channel pictures. Run directly or open from the video uploader."""
+"""MyTube channel pictures. Run directly or open from the video uploader."""
 import base64
 import io
 import json
@@ -18,7 +18,7 @@ from upload_videos import (GITHUB_API, PAGES_OWNER, PAGES_REPO, GitHubError,
 ART_FILE = ROOT / "channel-art.json"
 REPO = f"{PAGES_OWNER}/{PAGES_REPO}"
 API = f"{GITHUB_API}/repos/{REPO}"
-REMOTE_PATH = "videos/channel-art.json"
+REMOTE_PATH = "docs/channel-art.json"
 FIELDS = {
     "banner": "Channel banner", "avatar": "Profile picture",
     "home": "Home background", "watch": "Watch background",
@@ -60,7 +60,7 @@ def decode_picture(picture: dict) -> Image.Image:
 def parse_art(payload):
     doc = json.loads(payload)
     if not isinstance(doc, dict) or doc.get("version") != 1 or not isinstance(doc.get("images"), dict):
-        raise ValueError("Unrecognized picture file. Update SelfTube before editing it.")
+        raise ValueError("Unrecognized picture file. Update MyTube before editing it.")
     images = doc["images"]
     for key, pic in images.items():
         if key not in FIELDS or not isinstance(pic, dict):
@@ -109,7 +109,7 @@ def publish(token, images, changed):
             merged.pop(key, None)
     if merged != remote:
         payload = json.dumps({"version": 1, "images": merged}, separators=(",",":")).encode("ascii")
-        data = {"message":"Update SelfTube channel pictures", "branch":branch,
+        data = {"message":"Update MyTube channel pictures", "branch":branch,
                 "content":base64.b64encode(payload).decode("ascii")}
         if sha:
             data["sha"] = sha
@@ -120,7 +120,7 @@ def publish(token, images, changed):
 class PictureEditor:
     def __init__(self, parent=None, token=""):
         self.root = tk.Toplevel(parent) if parent else tk.Tk()
-        self.root.title("SelfTube  /  Channel pictures")
+        self.root.title("MyTube  /  Channel pictures")
         if parent:
             self.root.transient(parent)
             self.root.grab_set()
@@ -194,7 +194,7 @@ class PictureEditor:
         pic = self.images.get(self.field)
         if pic:
             self.source = decode_picture(pic)
-        elif self.field in DEFAULTS:
+        elif self.field in DEFAULTS and (ROOT/"assets"/DEFAULTS[self.field]).is_file():
             with Image.open(ROOT/"assets"/DEFAULTS[self.field]) as src:
                 self.source = src.convert("RGBA")
         else:
@@ -223,7 +223,7 @@ class PictureEditor:
         canvas = self.canvas
         canvas.delete("all")
         if self.source is None:
-            canvas.create_text(330,114,fill="#c3c4c9",text="Theme background • No picture selected",font=("Segoe UI",12))
+            canvas.create_text(330,114,fill="#c3c4c9",text="Your GitHub profile picture" if key=="avatar" else "Theme background • No picture selected",font=("Segoe UI",12))
             return
         crop = ImageOps.fit(self.source,size,method=Image.Resampling.BILINEAR,
                             centering=(self.x.get()/100,self.y.get()/100))
@@ -288,6 +288,9 @@ class PictureEditor:
     def sync(self, publish_now):
         if self.busy:
             return
+        if not PAGES_OWNER:
+            self.status.set("Run setup_channel.py first and restart the editor.")
+            return
         if publish_now:
             if not self.pending:
                 self.status.set("There are no picture changes to publish.")
@@ -300,6 +303,9 @@ class PictureEditor:
         self.busy = True
         self.set_enabled()
         self.status.set("Publishing pictures…" if publish_now else "Loading pictures from GitHub…")
+        if not PAGES_OWNER:
+            messagebox.showinfo("MyTube", "Connect your repository in Channel setup first.")
+            return
         token = self.token.get().strip()
         images, changed = self.images.copy(), self.pending.copy()
 

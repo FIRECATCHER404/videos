@@ -1,20 +1,11 @@
-const SELFTUBE_CONFIG = {
-  channel: "Neoj",
-  owner: "FIRECATCHER404",
-  repo: "videos",
-  tagPrefix: "selftube/v1/",
+const MYTUBE_CONFIG = {
+  ...profile, channel: profile.name, tagPrefix: "mytube/v1/",
   githubApiBase: "https://api.github.com",
-  siteBaseUrl: "https://firecatcher404.github.io/videos/",
-  defaultPreviewImage: "https://firecatcher404.github.io/videos/preview.svg",
-  commentsRepo: "FIRECATCHER404/videos"
+  siteBaseUrl: profile.site,
+  defaultPreviewImage: profile.pages + "preview.svg",
+  commentsRepo: profile.owner + "/" + profile.repo
 };
-
-// Frame grabs for uploads that predate automatic thumbnails. A replacement
-// release gets a new ID and will never inherit a stale frame.
-const LEGACY_FRAMES = new Map([
-  [501500636, "nms-1"], [315419252, "letsplay-video-1"],
-  [314918727, "video1"], [314850211, "2026-04-28-12-00-11"]
-]);
+const LEGACY_FRAMES = new Map(Object.entries(profile.frames || {}).map(([id, name]) => [Number(id), name]));
 const VIDEO_EXTENSIONS = new Set(["mp4", "webm", "mov", "m4v", "ogv", "ogg"]);
 const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "gif"]);
 const CAPTION_EXTENSIONS = new Set(["vtt"]);
@@ -30,9 +21,9 @@ const THEME_COLORS = {
   dark: "#111112",
   midnight: "#000000"
 };
-const THEME_STORAGE_KEY = "videos-theme";
-const LIKE_COUNTS_STORAGE_KEY = "videos-local-like-counts-v1";
-const LIKED_COOKIE_NAME = "videos_liked_items";
+const THEME_STORAGE_KEY = themeKey;
+const LIKE_COUNTS_STORAGE_KEY = "mytube-counts:" + MYTUBE_CONFIG.commentsRepo;
+const LIKED_COOKIE_NAME = profile.legacyReleases?.length ? "videos_liked_items" : "mytube-liked-"+profile.owner+"-"+profile.repo;
 const RELEASES_CACHE_VERSION = 2;
 const RELEASES_CACHE_TTL_MS = 10 * 60 * 1000;
 const RELEASES_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -70,14 +61,14 @@ function addDynamicVideoMeta(property, value) {
 }
 
 function absoluteItemUrl(item) {
-  const url = new URL(SELFTUBE_CONFIG.siteBaseUrl, window.location.href);
+  const url = new URL(MYTUBE_CONFIG.siteBaseUrl, window.location.href);
   url.search = "";
   url.searchParams.set(queryKeyForType(item.type), item.id);
   return url.href;
 }
 
 function shareCardUrl(id) {
-  return new URL(`watch/${encodeURIComponent(id)}/`, SELFTUBE_CONFIG.siteBaseUrl).href;
+  return new URL(`watch/${encodeURIComponent(id)}/`, profile.pages).href;
 }
 
 function issueTerm(item) {
@@ -88,9 +79,9 @@ function issueTerm(item) {
 function commentsIssueUrl(itemOrId) {
   const term = typeof itemOrId === "string" ? `video:${itemOrId}` : issueTerm(itemOrId);
   const params = new URLSearchParams({
-    q: `repo:${SELFTUBE_CONFIG.commentsRepo} is:issue "${term}" in:title`
+    q: `repo:${MYTUBE_CONFIG.commentsRepo} is:issue "${term}" in:title`
   });
-  return `https://github.com/${SELFTUBE_CONFIG.commentsRepo}/issues?${params.toString()}`;
+  return `https://github.com/${MYTUBE_CONFIG.commentsRepo}/issues?${params.toString()}`;
 }
 
 async function copyText(value) {
@@ -174,22 +165,22 @@ function localLikeState(item) {
 
 function applyLibraryMeta() {
   removeDynamicVideoMeta();
-  document.title = "SelfTube";
-  setMetaContent("metaDescription", `Watch videos from ${SELFTUBE_CONFIG.channel}.`);
-  setMetaContent("ogTitle", "SelfTube");
-  setMetaContent("ogDescription", `Watch videos from ${SELFTUBE_CONFIG.channel}.`);
+  document.title = profile.title;
+  setMetaContent("metaDescription", profile.description || `Watch videos from ${MYTUBE_CONFIG.channel}.`);
+  setMetaContent("ogTitle", profile.title);
+  setMetaContent("ogDescription", profile.description || `Watch videos from ${MYTUBE_CONFIG.channel}.`);
   setMetaContent("ogType", "website");
-  setMetaContent("ogUrl", SELFTUBE_CONFIG.siteBaseUrl);
-  setMetaContent("ogImage", SELFTUBE_CONFIG.defaultPreviewImage);
-  setMetaContent("twitterTitle", "SelfTube");
-  setMetaContent("twitterDescription", `Watch videos from ${SELFTUBE_CONFIG.channel}.`);
-  setMetaContent("twitterImage", SELFTUBE_CONFIG.defaultPreviewImage);
+  setMetaContent("ogUrl", MYTUBE_CONFIG.siteBaseUrl);
+  setMetaContent("ogImage", MYTUBE_CONFIG.defaultPreviewImage);
+  setMetaContent("twitterTitle", profile.title);
+  setMetaContent("twitterDescription", profile.description || `Watch videos from ${MYTUBE_CONFIG.channel}.`);
+  setMetaContent("twitterImage", MYTUBE_CONFIG.defaultPreviewImage);
 }
 
 function applyItemMeta(item) {
-  const title = `${item.title} - SelfTube`;
-  const description = item.description || `Open ${item.title} from ${SELFTUBE_CONFIG.channel}.`;
-  const image = item.thumbnailUrl || SELFTUBE_CONFIG.defaultPreviewImage;
+  const title = `${item.title} - ${profile.title}`;
+  const description = item.description || `Open ${item.title} from ${MYTUBE_CONFIG.channel}.`;
+  const image = item.thumbnailUrl || MYTUBE_CONFIG.defaultPreviewImage;
   removeDynamicVideoMeta();
   document.title = title;
   setMetaContent("metaDescription", description);
@@ -234,9 +225,13 @@ function extensionFromName(name) {
   return match ? match[1] : "";
 }
 
-function parseSelfTubeTag(tagName) {
-  if (!tagName || !tagName.startsWith(SELFTUBE_CONFIG.tagPrefix)) return null;
-  const rest = tagName.slice(SELFTUBE_CONFIG.tagPrefix.length);
+function parseMyTubeTag(tagName, releaseId) {
+  if (!tagName) return null;
+  // Only explicitly migrated releases can use the previous v1 namespace.
+  const prefix = MYTUBE_CONFIG.tagPrefix;
+  const legacy = profile.legacyReleases?.includes(releaseId) && tagName.includes("/v1/");
+  if (!tagName.startsWith(prefix) && !legacy) return null;
+  const rest = tagName.slice(tagName.indexOf("/v1/") + 4);
   const parts = rest.split("/");
   if (![2, 3].includes(parts.length)) return null;
   const id = parts[0].trim();
@@ -261,7 +256,7 @@ function parseSelfTubeTag(tagName) {
 
 function parseEmbeddedMetadata(body) {
   if (!body) return {};
-  const match = body.match(/<!--\s*selftube:\s*(\{[\s\S]*?\})\s*-->/i);
+  const match = body.match(/<!--\s*[a-z]+tube:\s*(\{[\s\S]*?\})\s*-->/i);
   if (!match) return {};
   try {
     const parsed = JSON.parse(match[1]);
@@ -273,7 +268,7 @@ function parseEmbeddedMetadata(body) {
 
 function visibleDescription(body) {
   return String(body || "")
-    .replace(/<!--\s*selftube:\s*\{[\s\S]*?\}\s*-->/i, "")
+    .replace(/<!--\s*[a-z]+tube:\s*\{[\s\S]*?\}\s*-->/i, "")
     .trim();
 }
 
@@ -324,11 +319,11 @@ function captionsForAssets(metadata, assets) {
 
 function pagesMediaUrlForPart(id, segmentIndex, segmentCount) {
   const suffix = segmentCount > 1 ? `-part-${String(segmentIndex).padStart(3, "0")}` : "";
-  return new URL(`media/${encodeURIComponent(`${id}${suffix}.mp4`)}`, SELFTUBE_CONFIG.siteBaseUrl).href;
+  return new URL(`media/${encodeURIComponent(`${id}${suffix}.mp4`)}`, profile.pages).href;
 }
 
 function releaseToContentPart(release) {
-  const tagData = parseSelfTubeTag(release.tag_name);
+  const tagData = parseMyTubeTag(release.tag_name, release.id);
   if (!tagData || release.draft) return null;
   const metadata = parseEmbeddedMetadata(release.body);
   const assets = pickAssets(release.assets);
@@ -408,9 +403,9 @@ function releasesCacheKey() {
   return [
     "videos-releases-cache",
     RELEASES_CACHE_VERSION,
-    SELFTUBE_CONFIG.owner,
-    SELFTUBE_CONFIG.repo,
-    SELFTUBE_CONFIG.tagPrefix
+    MYTUBE_CONFIG.owner,
+    MYTUBE_CONFIG.repo,
+    MYTUBE_CONFIG.tagPrefix
   ].join(":");
 }
 
@@ -492,7 +487,7 @@ async function githubFetch(url) {
 async function fetchAllReleasesFromGitHub() {
   const releases = [];
   for (let page = 1; page <= 20; page += 1) {
-    const url = `${SELFTUBE_CONFIG.githubApiBase}/repos/${encodeURIComponent(SELFTUBE_CONFIG.owner)}/${encodeURIComponent(SELFTUBE_CONFIG.repo)}/releases?per_page=100&page=${page}`;
+    const url = `${MYTUBE_CONFIG.githubApiBase}/repos/${encodeURIComponent(MYTUBE_CONFIG.owner)}/${encodeURIComponent(MYTUBE_CONFIG.repo)}/releases?per_page=100&page=${page}`;
     const batch = await githubFetch(url);
     releases.push(...batch);
     if (batch.length < 100) break;
@@ -548,4 +543,3 @@ function isFutureDate(value) {
 function isVisibleItem(item) {
   return !item.hidden && !isFutureDate(item.scheduledAt);
 }
-

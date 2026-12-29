@@ -4,11 +4,11 @@ const commentTheme = () => currentTheme() === "light" ? "github-light" : "github
 const threadNumbers = new Map();
 async function findThread(title) {
   if (threadNumbers.has(title)) return threadNumbers.get(title);
-  const base = SELFTUBE_CONFIG.githubApiBase;
-  const repo = SELFTUBE_CONFIG.commentsRepo;
+  const base = MYTUBE_CONFIG.githubApiBase;
+  const repo = MYTUBE_CONFIG.commentsRepo;
   // Reuse the issue index for this session. Only an exact title from the
   // channel owner may bind the comment box to a particular issue number.
-  const matches = issue => !issue.pull_request && issue.user?.login?.toLowerCase() === SELFTUBE_CONFIG.owner.toLowerCase();
+  const matches = issue => !issue.pull_request && issue.user?.login?.toLowerCase() === MYTUBE_CONFIG.owner.toLowerCase();
   const issues = await githubFetch(`${base}/repos/${repo}/issues?state=all&per_page=100`);
   for (const issue of issues.filter(matches)) threadNumbers.set(issue.title,issue.number);
   if (threadNumbers.has(title)) return threadNumbers.get(title);
@@ -22,7 +22,7 @@ async function findThread(title) {
 }
 function renderComments(item) {
   const panel = $("#comments");
-  const repo = SELFTUBE_CONFIG.commentsRepo;
+  const repo = MYTUBE_CONFIG.commentsRepo;
   const term = issueTerm(item);
   let url = commentsIssueUrl(item);
   let number, comments = [], page = 1, busy = false;
@@ -112,7 +112,7 @@ function renderComments(item) {
   }
   function commentRow(c, replies = []) {
     const login = c.user?.login || "ghost";
-    const owner = login.toLowerCase()===SELFTUBE_CONFIG.owner.toLowerCase();
+    const owner = login.toLowerCase()===MYTUBE_CONFIG.owner.toLowerCase();
     const href = url+"#issuecomment-"+c.id;
     const reactions = c.reactions?.total_count || 0;
     return `<article class="comment" id="comment-${Number(c.id)}">
@@ -161,7 +161,7 @@ function renderComments(item) {
       }
       url = `https://github.com/${repo}/issues/${number}`;
       $("#thread").href = url;
-      const batch = await githubFetch(`${SELFTUBE_CONFIG.githubApiBase}/repos/${repo}/issues/${number}/comments?per_page=100&page=${n}`);
+      const batch = await githubFetch(`${MYTUBE_CONFIG.githubApiBase}/repos/${repo}/issues/${number}/comments?per_page=100&page=${n}`);
       if (!panel.isConnected) return;
       comments = n===1 ? batch : comments.concat(batch);
       page = n;

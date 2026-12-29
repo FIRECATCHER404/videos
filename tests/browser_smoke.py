@@ -9,9 +9,15 @@ from PIL import Image, ImageChops, ImageStat
 from io import BytesIO
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = "https://selftube.test/"
-API = "https://api.github.com/repos/FIRECATCHER404/videos/"
-THREAD = "https://github.com/FIRECATCHER404/videos/issues/10"
+import sys
+sys.path.insert(0,str(ROOT))
+from build_site import profile_page
+from mytube_config import make_profile
+
+BASE = "https://mytube.test/"
+PROFILE = make_profile("sample-creator","videos","Creator",site=BASE,pages=BASE)
+API = "https://api.github.com/repos/sample-creator/videos/"
+THREAD = "https://github.com/sample-creator/videos/issues/10"
 VTT = "WEBVTT\n\n00:00.000 --> 00:01.000\nFirst\n\n00:03.000 --> 00:05.000\nSecond\n"
 
 
@@ -26,7 +32,7 @@ def release(name, kind="video", visibility="public", part=0, **metadata):
     if part == 1:
         info["captions"] = [dict(assetName="sample.vtt", vtt=VTT)]
         assets.append(dict(name="sample.vtt", browser_download_url=BASE+"sample.vtt"))
-    return dict(tag_name="selftube/v1/"+name+"/"+visibility+suffix, body="<!-- selftube:"+json.dumps(info)+" -->",
+    return dict(tag_name="mytube/v1/"+name+"/"+visibility+suffix, body="<!-- mytube:"+json.dumps(info)+" -->",
                 assets=assets, published_at="2026-01-03T12:00:00Z")
 
 
@@ -35,7 +41,7 @@ catalog = [release("film",part=2),release("film",part=1),release("reel","short")
            dict(release("draft"),draft=True),release("news","post"),release("collection","playlist",
            items=["film","secret","reel","coming","draft"])]
 issues = [dict(number=9,title="video:film",user=dict(login="other")),
-          dict(number=10,title="video:film",user=dict(login="FIRECATCHER404"))]
+          dict(number=10,title="video:film",user=dict(login="sample-creator"))]
 comments = [dict(id=i,body=body,user=dict(login="reader"),reactions=dict(total_count=i))
             for i,body in enumerate(["At 0:04 <img onerror=alert(1)>",
                                      f"[@reader]({THREAD}#issuecomment-1)\n\nReply",
@@ -51,7 +57,9 @@ def run(browser, html, media):
     def respond(route):
         url = route.request.url.split("?")[0]
         if url == BASE:
-            route.fulfill(path=html,content_type="text/html")
+            route.fulfill(body=profile_page(html.read_text(encoding="utf8"), PROFILE),content_type="text/html")
+        elif url == BASE+"custom.css":
+            route.fulfill(path=ROOT/"custom.css")
         elif url.startswith(BASE+"assets/"):
             route.fulfill(path=ROOT/url[len(BASE):])
         elif url == BASE+"channel-art.json":
@@ -62,7 +70,7 @@ def run(browser, html, media):
             route.fulfill(json=issues)
         elif url == API+"issues/10/comments":
             route.fulfill(json=comments)
-        elif url.endswith(".mp4") and url.startswith(BASE):
+        elif url.endswith(".mp4") and url.startswith(BASE) and not url.startswith(BASE+"media/"):
             start = int(route.request.headers.get("range","bytes=0-")[6:].split("-")[0])
             route.fulfill(status=206,body=media[start:],content_type="video/mp4",
                           headers={"Accept-Ranges":"bytes","Content-Range":f"bytes {start}-{len(media)-1}/{len(media)}"})
@@ -77,6 +85,8 @@ def run(browser, html, media):
         page.locator(selector).first.click()
     go("")
     page.wait_for_load_state("networkidle")
+    assert page.title()==page.locator(".channel h1").inner_text()=="Creator's MyTube"
+    assert "Creator's MyTube" in page.locator(".card").first.inner_text()
     banner = page.locator(".banner")
     default = Image.open(BytesIO(banner.screenshot())).convert("RGB")
     def banner_delta():
@@ -117,6 +127,7 @@ def run(browser, html, media):
         assert not page.locator("video").count()
     go("?video=film")
     page.wait_for_selector("#comment-1")
+    assert "Creator's MyTube" in page.locator(".actions").first.inner_text()
     assert page.locator("#thread").get_attribute("href")==THREAD
     assert page.locator("#comment-1 #comment-2").count()==1
     assert page.locator("#comment-1 p img").count()==0

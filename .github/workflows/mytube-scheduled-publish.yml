@@ -1,4 +1,4 @@
-name: SelfTube Scheduled Publish
+name: MyTube Scheduled Publish
 
 on:
   schedule:
@@ -7,15 +7,17 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   publish-due-releases:
+    if: github.repository != 'FIRECATCHER404/MyTube'
     runs-on: ubuntu-latest
     steps:
       - name: Check out scheduler
         uses: actions/checkout@v4
 
-      - name: Publish due SelfTube drafts
-        run: python3 .github/scripts/selftube_publish_scheduled.py
+      - name: Publish due MyTube drafts
+        run: python3 .github/scripts/mytube_publish_scheduled.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

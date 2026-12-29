@@ -1,5 +1,0 @@
-from upload_videos import SelfTubeUploader
-
-
-if __name__ == "__main__":
-    SelfTubeUploader(default_content_type="short").run()

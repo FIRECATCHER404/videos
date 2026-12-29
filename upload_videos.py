@@ -1,4 +1,5 @@
 import base64
+from mytube_config import CHANNEL, check_target
 import http.client
 import math
 import uuid
@@ -28,20 +29,19 @@ from tkinter import ttk
 from tkinter.scrolledtext import ScrolledText
 
 
-APP_NAME = "SelfTube Uploader"
-DEFAULT_OWNER = "FIRECATCHER404"
-DEFAULT_REPO = "videos"
-TAG_PREFIX = "selftube/v1/"
+APP_NAME = "MyTube Uploader"
+DEFAULT_OWNER = CHANNEL["owner"]
+DEFAULT_REPO = CHANNEL["repo"]
+TAG_PREFIX = "mytube/v1/"
 VIDEO_EXTENSIONS = {".mp4", ".webm", ".mov", ".m4v", ".ogv", ".ogg"}
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 CAPTION_EXTENSIONS = {".vtt"}
-CONFIG_PATH = Path.home() / ".selftube_uploader.json"
 GITHUB_API = "https://api.github.com"
 GITHUB_UPLOADS = "https://uploads.github.com"
-PAGES_OWNER = "FIRECATCHER404"
-PAGES_REPO = "FIRECATCHER404.github.io"
-PAGES_SITE_BASE = "https://firecatcher404.github.io/videos/"
-PAGES_DEFAULT_IMAGE = "https://firecatcher404.github.io/videos/preview.svg"
+PAGES_OWNER = DEFAULT_OWNER
+PAGES_REPO = DEFAULT_REPO
+PAGES_SITE_BASE = CHANNEL["pages"]
+PAGES_DEFAULT_IMAGE = PAGES_SITE_BASE + "preview.svg"
 PAGES_MAX_VIDEO_BYTES = 95 * 1024 * 1024
 PAGES_TARGET_VIDEO_BYTES = 42 * 1024 * 1024
 PAGES_UPLOAD_VIDEO_BYTES = 48 * 1024 * 1024
@@ -281,7 +281,7 @@ def request_json(method: str, url: str, token: str, data: dict | None = None) ->
     headers = {
         "Accept": "application/vnd.github+json",
         "Authorization": f"Bearer {token}",
-        "User-Agent": "SelfTube-Uploader",
+        "User-Agent": "MyTube-Uploader",
         "X-GitHub-Api-Version": "2022-11-28",
     }
     if data is not None:
@@ -311,7 +311,7 @@ def upload_asset(upload_url_template: str, token: str, path: Path, log,
         "Authorization": f"Bearer {token}",
         "Content-Type": guess_content_type(path),
         "Content-Length": str(size),
-        "User-Agent": "SelfTube-Uploader",
+        "User-Agent": "MyTube-Uploader",
         "X-GitHub-Api-Version": "2022-11-28",
     }
     for attempt in range(3):
@@ -391,12 +391,12 @@ def initialize_empty_repository(owner: str, repo: str, token: str, log) -> None:
         return
 
     branch = get_default_branch(owner, repo, token)
-    readme = "# SelfTube videos\n\nThis repository stores SelfTube video releases.\n"
+    readme = "# MyTube videos\n\nThis repository stores MyTube video releases.\n"
     encoded_owner = urllib.parse.quote(owner, safe="")
     encoded_repo = urllib.parse.quote(repo, safe="")
     url = f"{GITHUB_API}/repos/{encoded_owner}/{encoded_repo}/contents/README.md"
     data = {
-        "message": "Initialize SelfTube videos repo",
+        "message": "Initialize MyTube videos repo",
         "content": base64.b64encode(readme.encode("utf-8")).decode("ascii"),
         "branch": branch,
     }
@@ -677,7 +677,7 @@ def prepare_release_video(form: UploadForm, log) -> tuple[Path, tempfile.Tempora
         raise GitHubError(f"Video is {format_size(size)}, which is over GitHub's 2 GiB release asset limit.")
 
     log(f"Video is {format_size(size)}, over GitHub's 2 GiB release asset limit.")
-    temp_dir = tempfile.TemporaryDirectory(prefix="selftube-release-")
+    temp_dir = tempfile.TemporaryDirectory(prefix="mytube-release-")
     try:
         return compress_release_video(form, temp_dir, log), temp_dir
     except Exception:
@@ -770,7 +770,7 @@ def prepare_upload_forms(form: UploadForm, log) -> tuple[list[UploadForm], tempf
         return [form], None
     duration = get_video_duration_seconds(form.video_path)
     if form.segment_long_videos and duration > SEGMENT_SECONDS:
-        temp_dir = tempfile.TemporaryDirectory(prefix="selftube-segments-")
+        temp_dir = tempfile.TemporaryDirectory(prefix="mytube-segments-")
         try:
             return split_video_segments(form, temp_dir, duration, log), temp_dir
         except Exception:
@@ -794,7 +794,7 @@ def create_discord_video_copy(form: UploadForm, log) -> bytes | None:
         log("Skipping Discord video copy: ffmpeg is not installed and the source is too large for a Pages media copy.")
         return None
 
-    with tempfile.TemporaryDirectory(prefix="selftube-discord-") as temp_dir:
+    with tempfile.TemporaryDirectory(prefix="mytube-discord-") as temp_dir:
         output_path = Path(temp_dir) / f"{form.video_id}.mp4"
         duration = get_video_duration_seconds(form.video_path)
         target_bytes = PAGES_TARGET_VIDEO_BYTES
@@ -858,7 +858,7 @@ def publish_discord_video_copy(form: UploadForm, branch: str, log) -> str | None
         return None
 
     filename = pages_media_filename(form)
-    path = f"videos/media/{filename}"
+    path = f"docs/media/{filename}"
     log(f"Publishing browser-safe video copy: {page_url(f'media/{filename}')}")
     put_github_file_bytes(
         PAGES_OWNER,
@@ -919,7 +919,7 @@ def format_share_date(release: dict) -> str:
 
 def generate_share_page(form: UploadForm, release: dict, video_asset: dict, thumbnail_asset: dict | None, card_video_url: str) -> str:
     title = html.escape(form.title, quote=True)
-    description = html.escape(form.description or f"Watch {form.title} from FIRECATCHER404.", quote=True)
+    description = html.escape(form.description or f"Watch {form.title} from {CHANNEL['name']}.", quote=True)
     body_description = html.escape(form.description or "No description.", quote=False)
     video_id = html.escape(form.video_id, quote=True)
     uploaded = html.escape(format_share_date(release), quote=True)
@@ -930,7 +930,7 @@ def generate_share_page(form: UploadForm, release: dict, video_asset: dict, thum
     )
     share_url = html.escape(page_url(f"watch/{form.video_id}/"), quote=True)
     query_key = "short" if form.content_type == "short" else "video"
-    app_url = html.escape(page_url(f"?{query_key}={urllib.parse.quote(form.video_id, safe='')}"), quote=True)
+    app_url = html.escape(CHANNEL["site"] + f"?{query_key}={urllib.parse.quote(form.video_id, safe='')}", quote=True)
     embed_url = html.escape(page_url(f"embed/{form.video_id}/"), quote=True)
 
     return f"""<!doctype html>
@@ -938,10 +938,10 @@ def generate_share_page(form: UploadForm, release: dict, video_asset: dict, thum
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{title} - Videos</title>
+  <title>{title} - {html.escape(CHANNEL["title"])}</title>
   <meta name="description" content="{description}">
   <link rel="canonical" href="{share_url}">
-  <meta property="og:site_name" content="FIRECATCHER404">
+  <meta property="og:site_name" content="{html.escape(CHANNEL['title'], quote=True)}">
   <meta property="og:type" content="video.other">
   <meta property="og:title" content="{title}">
   <meta property="og:description" content="{description}">
@@ -1017,7 +1017,7 @@ def generate_share_page(form: UploadForm, release: dict, video_asset: dict, thum
   <p>{body_description}</p>
   <p>Uploaded {uploaded}</p>
   <div class="actions">
-    <a href="{app_url}">Open in Videos</a>
+    <a href="{app_url}">Open in MyTube</a>
     <a href="{video_url}">Direct Video</a>
   </div>
   <script>
@@ -1042,8 +1042,8 @@ def publish_share_pages(
     branch = branch or get_default_branch(PAGES_OWNER, PAGES_REPO, form.token)
     release_video_url = str(video_asset.get("browser_download_url") or "")
     card_video_url = card_video_url or publish_discord_video_copy(form, branch, log) or release_video_url
-    share_path = f"videos/watch/{form.video_id}/index.html"
-    embed_path = f"videos/embed/{form.video_id}/index.html"
+    share_path = f"docs/watch/{form.video_id}/index.html"
+    embed_path = f"docs/embed/{form.video_id}/index.html"
     message = f"Add share page for {form.video_id}"
     log(f"Publishing share card page: {page_url(f'watch/{form.video_id}/')}")
     put_github_file(
@@ -1094,10 +1094,13 @@ def ensure_comment_issue(form: UploadForm, release: dict, log) -> None:
         log(f"Created comment thread: {issue['html_url']}")
 
 
-def parse_tag(tag_name: str) -> dict | None:
-    if not tag_name.startswith(TAG_PREFIX):
+def parse_tag(tag_name: str, release_id: int | None = None) -> dict | None:
+    if tag_name.startswith(TAG_PREFIX):
+        rest = tag_name[len(TAG_PREFIX):]
+    elif release_id in CHANNEL.get("legacyReleases", []) and "/v1/" in tag_name:
+        rest = tag_name.split("/v1/", 1)[1]
+    else:
         return None
-    rest = tag_name[len(TAG_PREFIX):]
     parts = rest.split("/")
     if len(parts) not in {2, 3} or parts[1] not in {"public", "hidden"}:
         return None
@@ -1123,7 +1126,7 @@ def parse_tag(tag_name: str) -> dict | None:
 def find_existing_releases(form: UploadForm, releases: list[dict]) -> list[dict]:
     matches: list[dict] = []
     for release in releases:
-        parsed = parse_tag(release.get("tag_name", ""))
+        parsed = parse_tag(release.get("tag_name", ""), release.get("id"))
         if parsed and parsed["id"] == form.video_id:
             matches.append(release)
     return matches
@@ -1159,7 +1162,7 @@ def metadata_body(form: UploadForm) -> str:
             metadata["captions"][0]["vtt"] = vtt
     compact = json.dumps(metadata, ensure_ascii=True, separators=(",", ":")).replace(">", "\\u003e")
     visible_description = form.description.strip()
-    return f"<!-- selftube:{compact} -->\n\n{visible_description}"
+    return f"<!-- mytube:{compact} -->\n\n{visible_description}"
 
 
 def create_release(form: UploadForm, log, staging_tag: str | None = None) -> dict:
@@ -1253,7 +1256,7 @@ def publish_extras(uploaded, previews, log):
             filename = pages_media_filename(part)
             try:
                 log(f"Publishing browser copy {filename}")
-                put_github_file_bytes(PAGES_OWNER, PAGES_REPO, f"videos/media/{filename}",
+                put_github_file_bytes(PAGES_OWNER, PAGES_REPO, f"docs/media/{filename}",
                                       first.token, branch, path.read_bytes(),
                                       f"Add browser copy for {part.video_id}")
                 if part.segment_index == 1:
@@ -1283,7 +1286,7 @@ def stage_and_publish(form, parts, existing, folder, log):
                     transfer.check()
                     # A draft must not be visible to the scheduled publishing Action
                     # until every asset is present. Use unique, temporary draft tags.
-                    tag = f"selftube-staging-{uuid.uuid4().hex}"
+                    tag = f"mytube-staging-{uuid.uuid4().hex}"
                     release = create_release(replace(part, draft=True, scheduled_at=None), log, tag)
                     api = f"{repo_url}/releases/{int(release['id'])}"
                     staged.append(api)
@@ -1364,7 +1367,7 @@ def upload_video(form: UploadForm, log, transfer: Transfer | None = None) -> dic
         raise GitHubError("Choose a new ID for a scheduled upload to keep the current video live.")
 
     with ExitStack() as stack:
-        folder = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="selftube-upload-")))
+        folder = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="mytube-upload-")))
         if not form.thumbnail_path and (form.auto_thumbnail or form.thumbnail_time is not None):
             duration = get_video_duration_seconds(form.video_path) if shutil.which("ffprobe") else 0
             thumbnail = make_thumbnail(replace(form, original_duration=duration), folder, log)
@@ -1396,26 +1399,14 @@ def upload_video(form: UploadForm, log, transfer: Transfer | None = None) -> dic
 
 
 def load_config() -> dict:
-    if not CONFIG_PATH.exists():
-        return {}
-    try:
-        return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return {}
+    return {"owner":DEFAULT_OWNER, "repo":DEFAULT_REPO}
 
 
-def save_config(owner: str, repo: str) -> None:
-    try:
-        CONFIG_PATH.write_text(json.dumps({"owner": owner, "repo": repo}, indent=2), encoding="utf-8")
-    except OSError:
-        pass
-
-
-class SelfTubeUploader:
+class MyTubeUploader:
     def __init__(self, default_content_type: str = "video", scheduled_mode: bool = False) -> None:
         self.scheduled_mode = scheduled_mode
         self.root = Tk()
-        self.root.title("SelfTube Scheduled Upload" if scheduled_mode else APP_NAME)
+        self.root.title(("MyTube Scheduled Upload" if scheduled_mode else APP_NAME) + " | " + CHANNEL["title"])
         self.root.minsize(840, 605)
         self.root.geometry("960x660")
 
@@ -1475,11 +1466,12 @@ class SelfTubeUploader:
         style.configure("TNotebook.Tab", padding=(11, 6))
         top = ttk.Frame(root, padding=(16, 12))
         top.grid(row=0, column=0, sticky="ew")
-        ttk.Label(top, text="SelfTube", font=("Segoe UI", 17, "bold")).pack(side="left")
+        ttk.Label(top, text="MyTube", font=("Segoe UI", 17, "bold")).pack(side="left")
         subtitle = "Scheduled uploads" if self.scheduled_mode else "Uploader"
         ttk.Label(top, text=subtitle, font=("Segoe UI", 12)).pack(side="left", padx=10)
         self.add_button = ttk.Button(top, text="+  Add videos", command=self.choose_video)
         self.add_button.pack(side="right", ipadx=12, ipady=4)
+        ttk.Button(top, text="Channel setup", command=self.open_setup).pack(side="right",ipady=4)
         ttk.Button(top, text="Channel pictures", command=self.open_pictures).pack(side="right", padx=10, ipady=4)
         main = ttk.Frame(root, padding=(16, 0))
         main.grid(row=1, column=0, sticky="nsew")
@@ -1565,7 +1557,7 @@ class SelfTubeUploader:
         field(settings, 0, "Owner", self.owner)
         field(settings, 1, "Repository", self.repo)
         field(settings, 2, "GitHub token", self.token, secret=True)
-        hint(settings, 3, "Settings apply to the whole queue. The token is never saved by SelfTube.")
+        hint(settings, 3, "Settings apply to the whole queue. The token is never saved by MyTube.")
         for index, (variable, label) in enumerate([
             (self.auto_thumbnail, "Generate missing thumbnails from the video"),
             (self.segment_long_videos, "Split videos longer than 20 minutes"),
@@ -1597,7 +1589,15 @@ class SelfTubeUploader:
         self.upload_button.grid(row=0, column=2, rowspan=3, ipady=6, ipadx=8)
         root.bind("<Control-o>", lambda event:self.choose_video() if not self.busy else None)
 
+    def open_setup(self):
+        import sys
+        subprocess.Popen([sys.executable, str(Path(__file__).with_name("setup_channel.py"))],
+                         creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+
     def open_pictures(self):
+        if not DEFAULT_OWNER:
+            messagebox.showinfo(APP_NAME,"Run setup_channel.py to create your channel first.")
+            return
         try:
             from channel_art import PictureEditor
         except ModuleNotFoundError as error:
@@ -1688,7 +1688,7 @@ class SelfTubeUploader:
         data = self.jobs[key]
         video_id = automatic_video_id(data["video_id"],data["title"])
         self.root.clipboard_clear()
-        self.root.clipboard_append(page_url(f"?{data['content_type']}={video_id}"))
+        self.root.clipboard_append(CHANNEL["site"] + f"?{data['content_type']}={video_id}")
         self.status.set("Watch link copied. It works once published.")
 
     def choose_video(self):
@@ -1854,7 +1854,6 @@ class SelfTubeUploader:
         replacements = [form.video_id for _,form in batch if form.replace_existing]
         if replacements and not messagebox.askyesno(APP_NAME, "Replace existing releases for these IDs?\n" + "\n".join(replacements)):
             return
-        save_config(self.owner.get().strip(), self.repo.get().strip())
         self.cancel_requested.clear()
         self.tabs.select(self.activity)
         self.set_busy(True)
@@ -1915,6 +1914,7 @@ class SelfTubeUploader:
         chapters = parse_chapters_text(self.chapters.get("1.0", "end"))
         scheduled_at = parse_local_datetime_to_utc(self.scheduled_at.get()) if self.scheduled_mode else None
 
+        check_target(owner,repo)
         if not owner:
             raise ValueError("Owner is required.")
         if not repo:
@@ -2000,4 +2000,4 @@ class SelfTubeUploader:
 
 
 if __name__ == "__main__":
-    SelfTubeUploader().run()
+    MyTubeUploader().run()

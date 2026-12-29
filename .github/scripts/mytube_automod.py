@@ -32,7 +32,7 @@ LEET_TRANSLATION = str.maketrans(
     }
 )
 
-NOTICE_MARKER = "<!-- selftube-automod-notice -->"
+NOTICE_MARKER = "<!-- mytube-automod-notice -->"
 
 
 def load_json(path: Path) -> dict:
@@ -43,7 +43,7 @@ def load_json(path: Path) -> dict:
 
 def load_config() -> dict:
     config = dict(DEFAULT_CONFIG)
-    config_path = Path(os.environ.get("SELFTUBE_AUTOMOD_CONFIG", ".github/selftube-automod.json"))
+    config_path = Path(os.environ.get("MYTUBE_AUTOMOD_CONFIG", ".github/mytube-automod.json"))
     if config_path.is_file():
         config.update(load_json(config_path))
     return config
@@ -109,7 +109,7 @@ def request_json(method: str, path: str, token: str, data: dict | None = None):
         "Accept": "application/vnd.github+json",
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
-        "User-Agent": "SelfTube-Automod",
+        "User-Agent": "MyTube-Automod",
         "X-GitHub-Api-Version": "2022-11-28",
     }
     request = urllib.request.Request(url, data=body, headers=headers, method=method)

@@ -1,4 +1,4 @@
-name: SelfTube Automod
+name: MyTube Automod
 
 on:
   issue_comment:
@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Moderate comment
-        run: python3 .github/scripts/selftube_automod.py
+        run: python3 .github/scripts/mytube_automod.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SELFTUBE_AUTOMOD_CONFIG: .github/selftube-automod.json
+          MYTUBE_AUTOMOD_CONFIG: .github/mytube-automod.json

@@ -10,6 +10,7 @@ from tkinter import ttk
 from tkinter.scrolledtext import ScrolledText
 
 from upload_videos import (
+    CHANNEL,
     DEFAULT_OWNER,
     DEFAULT_REPO,
     GITHUB_API,
@@ -32,11 +33,11 @@ from upload_videos import (
     parse_tag,
     put_github_file,
     request_json,
-    save_config,
+    check_target,
 )
 
 
-APP_NAME = "SelfTube Manager"
+APP_NAME = "MyTube Manager"
 
 
 @dataclass
@@ -81,7 +82,7 @@ class VideoRecord:
 def parse_metadata(body: str | None) -> dict:
     if not body:
         return {}
-    match = re.search(r"<!--\s*selftube:\s*(\{[\s\S]*?\})\s*-->", body)
+    match = re.search(r"<!--\s*[a-zA-Z]+tube:\s*(\{[\s\S]*?\})\s*-->", body)
     if not match:
         return {}
     try:
@@ -92,7 +93,7 @@ def parse_metadata(body: str | None) -> dict:
 
 
 def visible_description(body: str | None) -> str:
-    return re.sub(r"<!--\s*selftube:\s*\{[\s\S]*?\}\s*-->", "", body or "").strip()
+    return re.sub(r"<!--\s*[a-zA-Z]+tube:\s*\{[\s\S]*?\}\s*-->", "", body or "").strip()
 
 
 def clean_release_title(name: str, fallback: str) -> str:
@@ -114,7 +115,7 @@ def pick_assets(release: dict) -> tuple[dict | None, dict | None]:
 
 
 def release_to_part(release: dict) -> ReleasePart | None:
-    parsed = parse_tag(str(release.get("tag_name") or ""))
+    parsed = parse_tag(str(release.get("tag_name") or ""), release.get("id"))
     if not parsed:
         return None
 
@@ -206,14 +207,14 @@ def body_for_part(part: ReleasePart, title: str, description: str, hidden: bool)
         }
     )
     compact = json.dumps(metadata, ensure_ascii=True, separators=(",", ":")).replace(">", "\\u003e")
-    return f"<!-- selftube:{compact} -->\n\n{description.strip()}"
+    return f"<!-- mytube:{compact} -->\n\n{description.strip()}"
 
 
 def update_release_part(owner: str, repo: str, token: str, part: ReleasePart, title: str, description: str, hidden: bool, log) -> dict:
     encoded_owner = urllib.parse.quote(owner, safe="")
     encoded_repo = urllib.parse.quote(repo, safe="")
     url = f"{GITHUB_API}/repos/{encoded_owner}/{encoded_repo}/releases/{part.release_id}"
-    new_tag = tag_for(part.video_id, hidden, part.segment_index, part.segment_count)
+    new_tag = part.tag_name if hidden == part.hidden else tag_for(part.video_id, hidden, part.segment_index, part.segment_count)
     data = {
         "tag_name": new_tag,
         "name": release_name_for(title, part.segment_index, part.segment_count),
@@ -242,7 +243,7 @@ def publish_updated_pages(video: VideoRecord, owner: str, repo: str, token: str,
     branch = get_default_branch(PAGES_OWNER, PAGES_REPO, token)
     suffix = "-part-001" if first.segment_count > 1 else ""
     filename = f"{video.video_id}{suffix}.mp4"
-    media_path = f"videos/media/{filename}"
+    media_path = f"docs/media/{filename}"
     card_video_url = (
         page_url(f"media/{filename}")
         if not first.metadata.get("originalFirst") and get_github_file_sha(PAGES_OWNER, PAGES_REPO, media_path, token, branch)
@@ -270,8 +271,8 @@ def publish_updated_pages(video: VideoRecord, owner: str, repo: str, token: str,
     )
     release = dict(first.release)
     release["name"] = release_name_for(title, first.segment_index, first.segment_count)
-    share_path = f"videos/watch/{video.video_id}/index.html"
-    embed_path = f"videos/embed/{video.video_id}/index.html"
+    share_path = f"docs/watch/{video.video_id}/index.html"
+    embed_path = f"docs/embed/{video.video_id}/index.html"
     log(f"Updating share card page: {page_url(f'watch/{video.video_id}/')}")
     put_github_file(
         PAGES_OWNER,
@@ -313,12 +314,12 @@ def delete_video(owner: str, repo: str, token: str, video: VideoRecord, delete_p
     if delete_pages:
         branch = get_default_branch(PAGES_OWNER, PAGES_REPO, token)
         message = f"Delete generated pages for {video.video_id}"
-        delete_github_file(PAGES_OWNER, PAGES_REPO, f"videos/watch/{video.video_id}/index.html", token, branch, message, log)
-        delete_github_file(PAGES_OWNER, PAGES_REPO, f"videos/embed/{video.video_id}/index.html", token, branch, message, log)
-        delete_github_file(PAGES_OWNER, PAGES_REPO, f"videos/media/{video.video_id}.mp4", token, branch, message, log)
+        delete_github_file(PAGES_OWNER, PAGES_REPO, f"docs/watch/{video.video_id}/index.html", token, branch, message, log)
+        delete_github_file(PAGES_OWNER, PAGES_REPO, f"docs/embed/{video.video_id}/index.html", token, branch, message, log)
+        delete_github_file(PAGES_OWNER, PAGES_REPO, f"docs/media/{video.video_id}.mp4", token, branch, message, log)
 
 
-class SelfTubeManager:
+class MyTubeManager:
     def __init__(self) -> None:
         config = load_config()
         self.root = Tk()
@@ -425,6 +426,7 @@ class SelfTubeManager:
     def repo_settings(self) -> tuple[str, str, str]:
         owner = self.owner.get().strip()
         repo = self.repo.get().strip()
+        check_target(owner, repo)
         token = self.token.get().strip()
         if not owner:
             raise ValueError("Owner is required.")
@@ -457,8 +459,7 @@ class SelfTubeManager:
             return
 
         def work() -> list[VideoRecord]:
-            self.set_status("Loading SelfTube items...")
-            save_config(owner, repo)
+            self.set_status("Loading MyTube items...")
             releases = get_releases(owner, repo, token)
             videos = group_releases(releases)
             self.log(f"Loaded {len(videos)} video record(s).")
@@ -597,7 +598,7 @@ class SelfTubeManager:
         if not video:
             return
         self.root.clipboard_clear()
-        self.root.clipboard_append(page_url(f"?video={urllib.parse.quote(video.video_id, safe='')}"))
+        self.root.clipboard_append(CHANNEL["site"] + f"?video={urllib.parse.quote(video.video_id, safe='')}")
         self.set_status("Watch URL copied to clipboard.")
 
     def run(self) -> None:
@@ -605,4 +606,4 @@ class SelfTubeManager:
 
 
 if __name__ == "__main__":
-    SelfTubeManager().run()
+    MyTubeManager().run()

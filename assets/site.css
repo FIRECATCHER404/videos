@@ -287,3 +287,23 @@ body:not(.theater) .vertical .stage:not(:fullscreen) {aspect-ratio:auto;height:m
   body:not(.theater) .vertical .stage:not(:fullscreen) {height:min(75vh,162vw)}
 }
 
+
+.brand {min-width:0;max-width:calc(27vw - 82px)}
+.brand svg {flex-shrink:0}
+#siteTitle {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bio {font-size:14px;line-height:1.45;margin:4px 0 0;color:var(--sub);max-width:64ch;white-space:pre-line}
+.channel>div:not(.push) {min-width:0;flex:1}
+@media(max-width:965px) and (min-width:721px) {
+  .brand {font-size:20px;max-width:calc(30vw - 80px)}
+  #search {width:37%;left:51%}
+}
+@media(max-width:720px){
+  .brand {font-size:19px;max-width:none;flex-shrink:1;letter-spacing:-1px}
+  .bio {font-size:12px}
+}
+@media(max-width:510px){
+  .channel .push {margin:0;width:100%}
+  .channel .push>* {flex:1}
+  .channel button span {display:inline}
+  .tools a {display:none}
+}

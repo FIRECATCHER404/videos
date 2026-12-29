@@ -31,7 +31,9 @@ function applyChannelArt(config) {
 
 applyChannelArt(JSON.parse(document.getElementById("local-art").textContent));
 if (location.protocol === "https:" || location.protocol === "http:") {
-  fetch("./channel-art.json", {cache:"no-cache"})
+  const pictures = location.origin === new URL(profile.site, location.href).origin &&
+    profile.site !== profile.pages ? profile.pages+"channel-art.json" : "./channel-art.json";
+  fetch(pictures, {cache:"no-cache"})
     .then(response => response.ok ? response.json() : null)
     .then(applyChannelArt)
     .catch(() => {}); // The bundled version still works offline.

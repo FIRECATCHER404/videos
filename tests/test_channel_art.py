@@ -60,7 +60,7 @@ class PictureTests(unittest.TestCase):
         self.assertEqual(result,{"avatar":self.picture,"watch":new,"home":new})
         self.assertEqual(request.call_count,3)
         method,url,_,data = request.call_args.args
-        self.assertEqual((method,url),("PUT",art.API+"/contents/videos/channel-art.json"))
+        self.assertEqual((method,url),("PUT",art.API+"/contents/docs/channel-art.json"))
         self.assertEqual(data["sha"],"current")
         self.assertEqual(data["branch"],"main")
         self.assertEqual(json.loads(base64.b64decode(data["content"])),{"version":1,"images":result})
