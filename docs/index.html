@@ -555,14 +555,14 @@ function localLikeState(item) {
 function applyLibraryMeta() {
   removeDynamicVideoMeta();
   document.title = profile.title;
-  setMetaContent("metaDescription", `Watch videos from ${MYTUBE_CONFIG.channel}.`);
+  setMetaContent("metaDescription", profile.description || `Watch videos from ${MYTUBE_CONFIG.channel}.`);
   setMetaContent("ogTitle", profile.title);
-  setMetaContent("ogDescription", `Watch videos from ${MYTUBE_CONFIG.channel}.`);
+  setMetaContent("ogDescription", profile.description || `Watch videos from ${MYTUBE_CONFIG.channel}.`);
   setMetaContent("ogType", "website");
   setMetaContent("ogUrl", MYTUBE_CONFIG.siteBaseUrl);
   setMetaContent("ogImage", MYTUBE_CONFIG.defaultPreviewImage);
   setMetaContent("twitterTitle", profile.title);
-  setMetaContent("twitterDescription", `Watch videos from ${MYTUBE_CONFIG.channel}.`);
+  setMetaContent("twitterDescription", profile.description || `Watch videos from ${MYTUBE_CONFIG.channel}.`);
   setMetaContent("twitterImage", MYTUBE_CONFIG.defaultPreviewImage);
 }
 
