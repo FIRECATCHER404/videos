@@ -24,6 +24,8 @@ One public GitHub repository holds your player, profile, pictures, release asset
 2. Open **MyTube Studio.pyw** or run `python setup_channel.py` in the new folder. Choose **Import channel** and select the top-level `mytube.json` in your previous folder. This also imports the adjacent `custom.css`. If you lost the folder, download and extract your own channel repository first.
 3. Check your repository and name, then choose **Publish to GitHub**. Your existing releases, comments and published artwork stay in place. Keep using the new folder for uploads. Publishing updates the built website and settings. It leaves your repository's Python tools and custom source edits in place. Reapply any changes to the player source in the new folder before publishing.
 
+If GitHub reported a Google API key in `assets/likes.js`, follow the upgrade above. Studio replaces the original voting script and rebuilds the player. If you edited that script, merge your edits into the new version and update your repository's copy yourself. The old Firebase web identifier can still appear in earlier commits and alerts. Never paste GitHub tokens or private keys into public files.
+
 Run `python mytube_config.py` to print the saved channel URL, Pages settings, Nexus listing check and commands. It makes no changes.
 
 ### Picture tools on Linux

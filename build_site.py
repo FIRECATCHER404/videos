@@ -9,6 +9,18 @@ from mytube_config import CHANNEL
 
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "assets"
+PUBLIC_CREDENTIAL = re.compile(
+    r"(?<![A-Za-z0-9_-])(?:AIza[\w-]{35}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[\w]{75,})"
+    r"|-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----"
+)
+
+
+def checked_public(text):
+    """Catch common accidental credential pastes without logging their values."""
+    if PUBLIC_CREDENTIAL.search(text):
+        raise ValueError("Possible API key, GitHub token or private key in public files. "
+                         "Remove it from the channel source or settings before publishing.")
+    return text
 
 
 def image(path: Path) -> str:
@@ -79,7 +91,7 @@ def render(profile, art=None):
         avatar = image(ASSETS/"channel.png")
     else:
         avatar = f"https://github.com/{profile['owner']}.png?size=256" if profile["owner"] else "data:image/svg+xml;base64," + base64.b64encode(preview_svg(profile).encode()).decode()
-    return page.replace("assets/channel.png", avatar).replace("assets/channel.svg",avatar)
+    return checked_public(page.replace("assets/channel.png", avatar).replace("assets/channel.svg",avatar))
 
 
 def build(art=None,profile=CHANNEL):

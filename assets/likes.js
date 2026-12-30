@@ -1,10 +1,8 @@
 "use strict";
-// The web key identifies this public Firebase app. Database rules authorize each change.
 // Use a separate anonymous session per creator. Only a single video's undo receipt
 // can cross between that creator and the viewer's own Nexus library.
 const videoLikes = (() => {
   const database = "https://tmt-nexus-likes-default-rtdb.firebaseio.com";
-  const webKey = "AIzaSyDQ7pyinPrpbZp-dpOe1bg1keoV1f8XlTw";
   const prefix = "mytube:vote:1:";
   const pending = new Map(), sessions = new Map(), memory = new Map();
   const channelKey = slug => slug.toLowerCase().replaceAll(".","~").replace("/","!");
@@ -27,19 +25,41 @@ const videoLikes = (() => {
     if (!response.ok) throw new Error("Like service returned "+response.status);
     return response.status===204 ? null : response.json();
   }
+  // Only the dedicated Firebase origin reads its web configuration. A private
+  // message port returns this viewer's anonymous session to the requesting tab.
+  function signIn(refresh) {
+    return new Promise((resolve,reject)=>{
+      const origin = "https://tmt-nexus-likes.web.app";
+      const frame = document.createElement("iframe");
+      const {port1,port2} = new MessageChannel();
+      const timeout = setTimeout(()=>finish(null), 25000);
+      function finish(user) {
+        clearTimeout(timeout);
+        frame.remove();
+        port1.close();
+        port2.close();
+        if (user?.uid && user.token && user.refresh && user.expires>Date.now()) resolve(user);
+        else reject(Error("Anonymous login failed"));
+      }
+      port1.onmessage = event=>finish(event.data);
+      frame.hidden = true;
+      frame.title = "MyTube anonymous sign-in";
+      frame.referrerPolicy = "no-referrer";
+      frame.src = origin+"/session.html";
+      frame.onerror = ()=>finish(null);
+      frame.addEventListener("load",()=>{
+        frame.contentWindow.postMessage({type:"mytube-session-v1",refresh},origin,[port2]);
+      },{once:true});
+      document.body.append(frame);
+    });
+  }
   async function session(channel) {
     const key = "session:"+channel;
     const old = read(key);
     if (old.expires>Date.now()+90000) return old;
     if (sessions.has(channel)) return sessions.get(channel);
     const task = (async()=>{
-      const data = old.refresh ? await api("https://securetoken.googleapis.com/v1/token?key="+webKey,
-        {method:"POST",body:new URLSearchParams({grant_type:"refresh_token",refresh_token:old.refresh})}) :
-        await api("https://identitytoolkit.googleapis.com/v1/accounts:signUp?key="+webKey,
-        {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({returnSecureToken:true})});
-      const user = {uid:data.localId || data.user_id, token:data.idToken || data.id_token,
-        refresh:data.refreshToken || data.refresh_token,expires:Date.now()+1000*Number(data.expiresIn || data.expires_in)};
-      if (!user.uid || !user.token || !user.refresh) throw Error("Anonymous login failed");
+      const user = await signIn(old.refresh || "");
       save(key,user);
       return user;
     })();

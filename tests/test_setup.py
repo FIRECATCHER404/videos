@@ -47,6 +47,15 @@ class ChannelTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             setup.publish(make_profile(*setup.TEMPLATE.split("/"),"Sam"),"fake")
 
+    def test_public_files(self):
+        for sample in ["AIza"+"A"*35, "ghp_"+"x"*36, "-----BEGIN "+"PRIVATE KEY-----"]:
+            with self.assertRaises(ValueError) as caught:
+                setup.build_site.checked_public('const key = "'+sample+'";')
+            self.assertNotIn(sample, str(caught.exception))
+        html = setup.files(make_profile("Sam","tv","Sam"))["docs/index.html"]
+        self.assertNotIn("identitytoolkit.googleapis.com",html)
+        self.assertIn("https://tmt-nexus-likes.web.app",html)
+
     def test_publish(self):
         for exists in (False,True):
             with self.subTest(existing=exists):
@@ -67,6 +76,8 @@ class ChannelTests(unittest.TestCase):
                             return {"source":{"branch":"main","path":"/docs"}}
                         if path=="/contents/mytube.json?ref=initial":
                             return {"content":base64.b64encode(json.dumps(profile).encode())}
+                        if path=="/contents/assets/likes.js?ref=initial":
+                            return {"sha":setup.OLD_LIKES_BLOB if exists else "custom"}
                         return {"/git/ref/heads/main":{"object":{"sha":"initial"}},
                                 "/git/commits/initial":{"tree":{"sha":"tree"}},
                                 "/topics":{"names":["art","mytube-channel"] if exists else ["art"]}}[path]
@@ -75,6 +86,10 @@ class ChannelTests(unittest.TestCase):
                     self.assertEqual(setup.publish(profile,"fake"),profile["pages"])
                 tree = next(d for m,p,d in requests if p=="/git/trees")
                 paths = {item["path"] for item in tree["tree"]}
+                self.assertEqual("assets/likes.js" in paths,exists)
+                if exists:
+                    updated = next(item["content"] for item in tree["tree"] if item["path"]=="assets/likes.js")
+                    self.assertIn("https://tmt-nexus-likes.web.app",updated)
                 self.assertEqual("docs/channel-art.json" in paths,not exists)
                 self.assertTrue({"mytube.json","docs/index.html","docs/.nojekyll"} <= paths)
                 self.assertIn(("PATCH","/git/refs/heads/main",{"sha":"updated","force":False}),requests)

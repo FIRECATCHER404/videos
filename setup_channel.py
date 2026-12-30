@@ -21,6 +21,8 @@ from upload_videos import GitHubError, GITHUB_API, request_json, get_default_tok
 
 TEMPLATE = "FIRECATCHER404/MyTube"
 TOPIC = "mytube-channel"
+# Git blob of the original template client. Preserve creator-edited scripts.
+OLD_LIKES_BLOB = "9ca334fee77da13a6fe8838930ea1eb17e37ce4e"
 EMPTY = {"version": 1, "images": {}}
 
 
@@ -59,11 +61,15 @@ def import_settings(path):
 def files(profile):
     config = json.dumps(profile, indent=2, ensure_ascii=False) + "\n"
     page = build_site.profile_page((ROOT/"index.html").read_text(encoding="utf8"), profile)
-    return {"mytube.json":config, "docs/mytube.json":config,
+    result = {"mytube.json":config, "docs/mytube.json":config,
             "index.html":page, "docs/index.html":build_site.render(profile, EMPTY),
             "custom.css":(ROOT/"custom.css").read_text(encoding="utf8"),
             "preview.svg":build_site.preview_svg(profile),
             "docs/preview.svg":build_site.preview_svg(profile), "docs/.nojekyll":""}
+    for name, text in result.items():
+        if name != "docs/index.html":  # render already checked the standalone page
+            build_site.checked_public(text)
+    return result
 
 
 def save(profile):
@@ -129,6 +135,10 @@ def publish(profile, token):
         raise ValueError("This repository already publishes another site. Choose a MyTube template copy.")
     base = api("GET","/git/commits/"+parent)["tree"]["sha"]
     changes = files(profile)
+    client = api("GET","/contents/assets/likes.js?ref="+parent, optional=True)
+    if client and client.get("sha") == OLD_LIKES_BLOB:
+        changes["assets/likes.js"] = build_site.checked_public(
+            (ROOT/"assets/likes.js").read_text(encoding="utf8"))
     if not api("GET","/contents/docs/channel-art.json?ref="+parent, optional=True):
         changes["docs/channel-art.json"] = json.dumps(EMPTY)
     tree = api("POST","/git/trees",{"base_tree":base,"tree":[
