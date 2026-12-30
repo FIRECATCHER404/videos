@@ -81,7 +81,7 @@ The editor takes the first frame of PNG, WebP, JPEG, BMP and GIF files, applies 
 
 ## Your library
 
-[History](https://tmt-nexus.github.io/library/?view=history) and [Liked videos](https://tmt-nexus.github.io/library/?view=liked) combine public videos and Shorts across channels on this browser. Visit channels through Nexus to save activity automatically. When watching directly on a creator website, open History, Liked videos or The MyTube Nexus from that channel to include its existing activity. Allow the new tab to open. File previews and blocked popups keep a local library.
+[History](https://tmt-nexus.github.io/library/?view=history) and [Liked videos](https://tmt-nexus.github.io/library/?view=liked) combine public videos and Shorts across channels on this browser. Nexus links open the creator’s website directly. To sync a channel’s activity, open History, Liked videos or The MyTube Nexus from that channel’s menu. Allow the new tab to open. File previews and blocked popups keep a local library.
 
 Watch later and drafts stay separate for each creator. Your library stays in browser storage. Each channel can sync only its own entries. Clearing History on Nexus clears all synced channels and leaves your likes intact.
 
